@@ -42,7 +42,7 @@ const MyBookingsView = ({
                 "px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
                 filter === item
                   ? "bg-[#081326] text-white"
-                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                  : "bg-white border border-slate-200 text-black hover:bg-slate-50"
               )}
             >
               {item}
@@ -73,19 +73,19 @@ const MyBookingsView = ({
                 >
                   {booking.status}
                 </Tag>
-                <span className="font-mono text-xs font-medium text-slate-500">
+                <span className="font-mono text-xs font-medium text-black">
                   {booking.accessCode}
                 </span>
               </div>
 
               <div>
-                <h3 className="text-sm sm:text-[15px] font-bold text-slate-900">
+                <h3 className="text-sm sm:text-[15px] font-bold text-black">
                   {booking.amenityName}
                 </h3>
-                <p className="text-xs text-slate-600 mt-1">
+                <p className="text-xs text-black mt-1">
                   {booking.eventTitle}
                 </p>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-black mt-0.5">
                   {booking.dateLabel} · {booking.timeLabel}
                 </p>
               </div>

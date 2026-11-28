@@ -8,11 +8,11 @@ import { DUMMY_RESIDENT_NOTIFICATIONS } from "./Notifications/notificationsDummy
 import { getBreadcrumb } from "./breadcrumbs";
 
 const Topbar = () => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { openPanicModal } = usePanicAlert();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
-  const { parent, child } = getBreadcrumb(pathname);
+  const { parent, child } = getBreadcrumb(pathname, search);
 
   const unreadCount = DUMMY_RESIDENT_NOTIFICATIONS.filter(
     (item) => item.isUnread

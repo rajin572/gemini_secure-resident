@@ -86,7 +86,7 @@ const AmenityBookScheduleView = ({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 hover:text-[#0d5ef4] transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-black hover:text-[#0d5ef4] transition-colors cursor-pointer"
       >
         <ArrowLeft className="size-3.5" />
         <span>Back</span>
@@ -95,10 +95,10 @@ const AmenityBookScheduleView = ({
       <div className="max-w-3xl rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+            <h2 className="text-base sm:text-lg font-bold text-black">
               Book Schedule
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-black mt-0.5">
               {amenity.name} · Max {amenity.capacity} guests
             </p>
           </div>
@@ -117,13 +117,13 @@ const AmenityBookScheduleView = ({
               control={form.control}
               name="reservationDate"
               label="Reservation Date"
-              labelClassName="text-xs font-semibold text-slate-800"
+              labelClassName="text-xs font-semibold text-black"
               formatString="MM/dd/yyyy"
-              triggerClassName="h-10 bg-white! border-slate-200! text-slate-900! text-sm! rounded-lg! justify-between flex-row-reverse"
+              triggerClassName="h-10 bg-white! border-slate-200! text-black! text-sm! rounded-lg! justify-between flex-row-reverse"
             />
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-slate-800">
+              <p className="text-xs font-semibold text-black">
                 Select Time Slot
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -143,7 +143,7 @@ const AmenityBookScheduleView = ({
                       className={cn(
                         "rounded-xl border p-3 text-left transition-colors",
                         isBooked
-                          ? "border-slate-200 bg-slate-100/80 text-slate-400 cursor-not-allowed"
+                          ? "border-slate-200 bg-slate-100/80 text-black cursor-not-allowed"
                           : isSelected
                           ? "border-[#0d5ef4] bg-blue-50/60 cursor-pointer"
                           : "border-slate-200 bg-white hover:border-slate-300 cursor-pointer"
@@ -152,18 +152,18 @@ const AmenityBookScheduleView = ({
                       <p
                         className={cn(
                           "text-xs font-bold",
-                          isBooked ? "text-slate-400" : "text-slate-900"
+                          isBooked ? "text-black" : "text-black"
                         )}
                       >
                         {slot.label}
                       </p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-[11px] text-black mt-0.5">
                         {slot.timeRange}
                       </p>
                       <p
                         className={cn(
                           "text-[11px] font-semibold mt-1",
-                          isBooked ? "text-slate-400" : "text-slate-900"
+                          isBooked ? "text-black" : "text-black"
                         )}
                       >
                         {slot.status}
@@ -179,17 +179,17 @@ const AmenityBookScheduleView = ({
                 control={form.control}
                 name="attendees"
                 label={`Attendees (Max Capacity: ${amenity.capacity})`}
-                labelClassName="text-xs font-semibold text-slate-800"
+                labelClassName="text-xs font-semibold text-black"
                 placeholder="50"
-                inputClassName="h-10! py-0! bg-white! border-slate-200! text-slate-900! text-sm! rounded-lg!"
+                inputClassName="h-10! py-0! bg-white! border-slate-200! text-black! text-sm! rounded-lg!"
               />
               <FormInput
                 control={form.control}
                 name="lotNumber"
                 label="Lot Number"
-                labelClassName="text-xs font-semibold text-slate-800"
+                labelClassName="text-xs font-semibold text-black"
                 disabled
-                inputClassName="h-10! py-0! bg-slate-50! border-slate-200! text-slate-700! text-sm! rounded-lg!"
+                inputClassName="h-10! py-0! bg-slate-50! border-slate-200! text-black! text-sm! rounded-lg!"
               />
             </div>
 
@@ -197,26 +197,26 @@ const AmenityBookScheduleView = ({
               control={form.control}
               name="eventTitle"
               label="Event Title"
-              labelClassName="text-xs font-semibold text-slate-800"
+              labelClassName="text-xs font-semibold text-black"
               placeholder="e.g. Sunday Family Cookout, Tennis Drill, Birthday Party"
-              inputClassName="h-10! py-0! bg-white! border-slate-200! text-slate-900! placeholder:text-slate-400! text-sm! rounded-lg!"
+              inputClassName="h-10! py-0! bg-white! border-slate-200! text-black! placeholder:text-black! text-sm! rounded-lg!"
             />
 
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-2 text-xs">
-              <div className="flex items-center justify-between text-slate-600">
+              <div className="flex items-center justify-between text-black">
                 <span>Rental Charge (4 hrs)</span>
-                <span className="font-mono font-semibold text-slate-900">
+                <span className="font-mono font-semibold text-black">
                   JMD ${amenity.feeAmount.toLocaleString()}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-slate-600">
+              <div className="flex items-center justify-between text-black">
                 <span>Refundable Security Bond</span>
-                <span className="font-mono font-semibold text-slate-900">
+                <span className="font-mono font-semibold text-black">
                   JMD ${amenity.bondAmount.toLocaleString()}
                 </span>
               </div>
               <div className="border-t border-slate-200 pt-2 flex items-center justify-between font-bold">
-                <span className="text-slate-900">Total Amount Due</span>
+                <span className="text-black">Total Amount Due</span>
                 <span className="font-mono text-[#0d5ef4]">
                   JMD ${totalDue.toLocaleString()}
                 </span>
@@ -228,7 +228,7 @@ const AmenityBookScheduleView = ({
               name="agreeBylaws"
               label="I agree to the Community Bylaws (Music off by 10:00 PM, no open flames, adhesive strips only, and 48 hr cancellation policy)."
               className="items-start gap-2.5"
-              labelClassName="text-xs! font-normal! text-slate-600! cursor-pointer"
+              labelClassName="text-xs! font-normal! text-black! cursor-pointer"
               checkboxClassName="mt-0.5 border-slate-300 bg-white data-[state=checked]:bg-[#0d5ef4] data-[state=checked]:border-[#0d5ef4] data-[state=checked]:text-white"
             />
 

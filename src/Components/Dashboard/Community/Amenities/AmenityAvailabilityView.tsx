@@ -31,7 +31,7 @@ const AmenityAvailabilityView = ({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 hover:text-[#0d5ef4] transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-black hover:text-[#0d5ef4] transition-colors cursor-pointer"
       >
         <ArrowLeft className="size-3.5" />
         <span>Back to Amenity Details</span>
@@ -40,10 +40,10 @@ const AmenityAvailabilityView = ({
       <div className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+            <h2 className="text-base sm:text-lg font-bold text-black">
               Amenity Availability Calendar
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-black mt-0.5">
               Select a date and time to check availability · {amenity.name}
             </p>
           </div>
@@ -63,7 +63,7 @@ const AmenityAvailabilityView = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-black">
                 {selectedMonth === "Oct" ? "October 2026" : "August 2026"}
               </p>
 
@@ -77,7 +77,7 @@ const AmenityAvailabilityView = ({
                       "px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer",
                       selectedMonth === month
                         ? "bg-[#0b172a] text-white"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        : "bg-slate-100 text-black hover:bg-slate-200"
                     )}
                   >
                     {month}
@@ -90,7 +90,7 @@ const AmenityAvailabilityView = ({
               {WEEK_DAYS.map((day) => (
                 <div
                   key={day}
-                  className="text-[11px] font-medium text-slate-400 py-1"
+                  className="text-[11px] font-medium text-black py-1"
                 >
                   {day}
                 </div>
@@ -114,7 +114,7 @@ const AmenityAvailabilityView = ({
                         ? "bg-[#0d5ef4] text-white shadow-xs"
                         : isBooked
                         ? "bg-red-50 text-[#eb2222] border border-red-100"
-                        : "bg-emerald-50/50 text-slate-800 hover:bg-emerald-100/60"
+                        : "bg-emerald-50/50 text-black hover:bg-emerald-100/60"
                     )}
                   >
                     {day}
@@ -126,10 +126,10 @@ const AmenityAvailabilityView = ({
 
           <div className="space-y-3.5">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <p className="font-bold text-slate-900">
+              <p className="font-bold text-black">
                 Slots for <span className="font-mono">{formattedDate}</span>
               </p>
-              <span className="font-mono font-semibold text-slate-700">
+              <span className="font-mono font-semibold text-black">
                 Fee: {amenity.feeLabel}
               </span>
             </div>
@@ -143,10 +143,10 @@ const AmenityAvailabilityView = ({
                     className="rounded-xl border border-slate-200/80 px-4 py-3.5 flex items-center justify-between gap-3"
                   >
                     <div>
-                      <p className="text-xs sm:text-sm font-bold text-slate-900">
+                      <p className="text-xs sm:text-sm font-bold text-black">
                         {slot.label}
                       </p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-[11px] text-black mt-0.5">
                         {slot.durationLabel} · {slot.timeRange}
                       </p>
                     </div>
@@ -160,7 +160,7 @@ const AmenityAvailabilityView = ({
                         Reserve Slot
                       </button>
                     ) : (
-                      <span className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-4 inline-flex items-center text-xs font-semibold text-slate-400 shrink-0">
+                      <span className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-4 inline-flex items-center text-xs font-semibold text-black shrink-0">
                         Reserved
                       </span>
                     )}

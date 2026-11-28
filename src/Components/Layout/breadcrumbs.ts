@@ -41,7 +41,10 @@ const ROUTE_BREADCRUMBS: Array<{
     crumb: { parent: "Dues", child: "Add New Card" },
   },
   { test: (p) => p.startsWith("/admin/dues"), crumb: { parent: "Dues" } },
-  { test: (p) => p.startsWith("/admin/community"), crumb: { parent: "Community" } },
+  {
+    test: (p) => p.startsWith("/admin/community"),
+    crumb: { parent: "Community" },
+  },
   {
     test: (p) => p === "/admin/maintenance/new",
     crumb: { parent: "Maintenance", child: "New Request" },
@@ -105,8 +108,22 @@ const ROUTE_BREADCRUMBS: Array<{
   { test: (p) => p.startsWith("/admin/profile"), crumb: { parent: "Profile" } },
 ];
 
-export const getBreadcrumb = (pathname: string): IBreadcrumb => {
+const COMMUNITY_TAB_LABELS: Record<string, string> = {
+  all: "All Updates",
+  amenities: "Amenities",
+  notices: "Notices",
+  voting: "E-Voting",
+  incidents: "Incidents",
+  meetings: "Meetings",
+  bylaws: "Bylaws",
+};
+
+export const getBreadcrumb = (pathname: string, search = ""): IBreadcrumb => {
   const clean = pathname.replace(/\/+$/, "");
+  if (clean === "/admin/community") {
+    const tab = new URLSearchParams(search).get("tab") ?? "all";
+    return { parent: "Community", child: COMMUNITY_TAB_LABELS[tab] ?? "All Updates" };
+  }
   const match = ROUTE_BREADCRUMBS.find((entry) => entry.test(clean));
   if (!match) return { parent: "Home" };
   return typeof match.crumb === "function" ? match.crumb(clean) : match.crumb;

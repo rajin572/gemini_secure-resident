@@ -59,7 +59,7 @@ const AllUpdatesTab = ({
       icon: Calendar,
       iconClassName: "text-[#7c3aed]",
       badge: `${meetings.length} scheduled`,
-      badgeClassName: "text-slate-400",
+      badgeClassName: "text-black",
       title: "Meetings",
       subtitle: "AGM & Town Halls",
       tab: "meetings" as TCommunityTab,
@@ -75,9 +75,9 @@ const AllUpdatesTab = ({
     },
     {
       icon: Gavel,
-      iconClassName: "text-slate-600",
+      iconClassName: "text-black",
       badge: `${bylaws.length} charters`,
-      badgeClassName: "text-slate-400",
+      badgeClassName: "text-black",
       title: "Bylaws",
       subtitle: "Official estate documents",
       tab: "bylaws" as TCommunityTab,
@@ -102,10 +102,10 @@ const AllUpdatesTab = ({
                   {card.badge}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm font-bold text-slate-900 mt-2.5">
+              <p className="text-xs sm:text-sm font-bold text-black mt-2.5">
                 {card.title}
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+              <p className="text-[11px] text-black mt-0.5 truncate">
                 {card.subtitle}
               </p>
             </button>
@@ -121,7 +121,7 @@ const AllUpdatesTab = ({
           <h2 className="text-base sm:text-lg font-bold text-white">
             {election.title}
           </h2>
-          <p className="text-xs text-[#9fb3cf]">
+          <p className="text-xs text-white">
             {election.endsAtLabel} · {election.openPositionsCount} Positions |{" "}
             {election.totalCandidatesCount} Candidates
           </p>
@@ -148,7 +148,7 @@ const AllUpdatesTab = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-black">
               Incidents &amp; Safety Reports
             </h3>
             <div className="flex items-center gap-3 text-xs font-semibold">
@@ -178,11 +178,11 @@ const AllUpdatesTab = ({
                 className="w-full py-3 first:pt-1 last:pb-1 flex items-start justify-between gap-3 text-left hover:bg-slate-50/70 -mx-2 px-2 rounded-lg transition-colors cursor-pointer"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-xs sm:text-[13px] font-bold text-slate-900 truncate">
+                  <p className="text-xs sm:text-[13px] font-bold text-black truncate">
                     {item.title}
                   </p>
-                  <p className="text-[11px] text-slate-500">{item.location}</p>
-                  <p className="text-xs text-slate-500 line-clamp-2">
+                  <p className="text-[11px] text-black">{item.location}</p>
+                  <p className="text-xs text-black line-clamp-2">
                     {item.description}
                   </p>
                 </div>
@@ -199,7 +199,7 @@ const AllUpdatesTab = ({
 
         <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-black">
               Official Notices
             </h3>
             <button
@@ -218,7 +218,7 @@ const AllUpdatesTab = ({
                 className="py-3 first:pt-1 last:pb-1 space-y-1.5"
               >
                 <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="text-slate-400">
+                  <span className="text-black">
                     {notice.publishedLabel}
                   </span>
                   {notice.isImportant && (
@@ -227,10 +227,10 @@ const AllUpdatesTab = ({
                     </span>
                   )}
                 </div>
-                <p className="text-xs sm:text-[13px] font-bold text-slate-900">
+                <p className="text-xs sm:text-[13px] font-bold text-black">
                   {notice.title}
                 </p>
-                <p className="text-xs text-slate-500 line-clamp-2">
+                <p className="text-xs text-black line-clamp-2">
                   {notice.summary}
                 </p>
                 <button
@@ -250,7 +250,7 @@ const AllUpdatesTab = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">Meetings</h3>
+            <h3 className="text-sm font-bold text-black">Meetings</h3>
             <button
               type="button"
               onClick={() => onNavigateTab("meetings")}
@@ -280,10 +280,10 @@ const AllUpdatesTab = ({
                   <p className="text-[11px] font-semibold text-[#00a86b]">
                     {meeting.rsvpStatusLabel}
                   </p>
-                  <p className="text-xs sm:text-[13px] font-bold text-slate-900 truncate">
+                  <p className="text-xs sm:text-[13px] font-bold text-black truncate">
                     {meeting.title}
                   </p>
-                  <p className="text-[11px] text-slate-500 truncate">
+                  <p className="text-[11px] text-black truncate">
                     {meeting.venueShort}
                   </p>
                 </div>
@@ -294,10 +294,10 @@ const AllUpdatesTab = ({
 
         <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-black">
               Official Estate Bylaws
             </h3>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[11px] text-black">
               {bylaws.length} Documents
             </span>
           </div>
@@ -313,10 +313,10 @@ const AllUpdatesTab = ({
                     <FileText className="size-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-900 truncate">
+                    <p className="text-xs font-bold text-black truncate">
                       {doc.fileName}
                     </p>
-                    <p className="text-[11px] text-slate-400">{doc.fileSize}</p>
+                    <p className="text-[11px] text-black">{doc.fileSize}</p>
                   </div>
                 </div>
 
@@ -324,7 +324,7 @@ const AllUpdatesTab = ({
                   type="button"
                   onClick={() => toast.info(`Downloading ${doc.fileName}...`)}
                   aria-label={`Download ${doc.fileName}`}
-                  className="text-slate-400 hover:text-slate-700 transition-colors cursor-pointer p-1"
+                  className="text-black hover:text-black transition-colors cursor-pointer p-1"
                 >
                   <Download className="size-4" />
                 </button>

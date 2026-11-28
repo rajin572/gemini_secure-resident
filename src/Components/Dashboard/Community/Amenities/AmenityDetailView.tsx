@@ -21,7 +21,7 @@ const AmenityDetailView = ({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 hover:text-[#0d5ef4] transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-black hover:text-[#0d5ef4] transition-colors cursor-pointer"
       >
         <ArrowLeft className="size-3.5" />
         <span>Back to Amenities</span>
@@ -46,21 +46,21 @@ const AmenityDetailView = ({
               <Tag theme="success" className="rounded-md px-2.5 py-0.5 text-[11px]">
                 Available
               </Tag>
-              <span className="text-xs font-medium text-slate-600">
+              <span className="text-xs font-medium text-black">
                 Max Capacity: {amenity.capacity} Guests
               </span>
             </div>
 
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+            <h2 className="text-lg sm:text-xl font-bold text-black">
               {amenity.name}
             </h2>
 
-            <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-              <MapPin className="size-3.5 text-slate-400" />
+            <p className="inline-flex items-center gap-1.5 text-xs text-black">
+              <MapPin className="size-3.5 text-black" />
               <span>{amenity.location}</span>
             </p>
 
-            <p className="text-xs sm:text-sm leading-relaxed text-slate-600 pt-1">
+            <p className="text-xs sm:text-sm leading-relaxed text-black pt-1">
               {amenity.description}
             </p>
           </div>
@@ -69,19 +69,19 @@ const AmenityDetailView = ({
         <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 border-b border-slate-100">
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-black">
                 OPERATING HOURS
               </p>
-              <p className="text-base font-bold text-slate-900">
+              <p className="text-base font-bold text-black">
                 {amenity.operatingHours}
               </p>
-              <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+              <p className="text-xs text-black max-w-xs leading-relaxed">
                 {amenity.operatingSubtext}
               </p>
             </div>
 
             <div className="space-y-2.5 pt-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-black">
                 AVAILABLE BOOKING SLOTS (4 HRS EACH)
               </p>
               <div className="space-y-2">
@@ -90,7 +90,7 @@ const AmenityDetailView = ({
                     key={slot._id}
                     className="rounded-xl border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
                   >
-                    <span className="font-medium text-slate-800">
+                    <span className="font-medium text-black">
                       {slot.label} ({slot.timeRange})
                     </span>
                     <span
@@ -111,14 +111,14 @@ const AmenityDetailView = ({
 
           <div className="space-y-5">
             <div className="space-y-2.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-black">
                 PROVIDED ON SITE
               </p>
               <ul className="space-y-2">
                 {amenity.providedOnSite.map((item) => (
                   <li
                     key={item}
-                    className="flex items-center gap-2 text-xs text-slate-700"
+                    className="flex items-center gap-2 text-xs text-black"
                   >
                     <CheckCircle2 className="size-3.5 text-[#00a86b] shrink-0" />
                     <span>{item}</span>
@@ -128,10 +128,10 @@ const AmenityDetailView = ({
             </div>
 
             <div className="space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-black">
                 BOOKING RULES &amp; BYLAWS
               </p>
-              <ul className="space-y-1.5 list-disc pl-4 text-xs text-slate-600 leading-relaxed">
+              <ul className="space-y-1.5 list-disc pl-4 text-xs text-black leading-relaxed">
                 {amenity.rulesAndBylaws.map((rule) => (
                   <li key={rule}>{rule}</li>
                 ))}
@@ -141,14 +141,14 @@ const AmenityDetailView = ({
         </div>
 
         <div className="p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-black">
             <p>
-              <span className="font-semibold text-slate-900">
+              <span className="font-semibold text-black">
                 Cancellation &amp; Bond Policy (100% Refundable):
               </span>{" "}
               48 hours advance notice required. Rental:
             </p>
-            <p className="font-mono font-semibold text-slate-900">
+            <p className="font-mono font-semibold text-black">
               {amenity.feeAmount > 0
                 ? `JMD $${amenity.feeAmount.toLocaleString()} · Refundable Bond: JMD $${amenity.bondAmount.toLocaleString()}`
                 : "Free for Residents"}
@@ -159,7 +159,7 @@ const AmenityDetailView = ({
             <button
               type="button"
               onClick={onViewCalendar}
-              className="h-10 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-5 text-xs font-semibold text-slate-800 transition-colors cursor-pointer"
+              className="h-10 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-5 text-xs font-semibold text-black transition-colors cursor-pointer"
             >
               View Calendar
             </button>

@@ -78,7 +78,7 @@ const AmenityPaymentView = ({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 hover:text-[#0d5ef4] transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-black hover:text-[#0d5ef4] transition-colors cursor-pointer"
       >
         <ArrowLeft className="size-3.5" />
         <span>Back to Schedule</span>
@@ -86,22 +86,22 @@ const AmenityPaymentView = ({
 
       <div className="max-w-3xl rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-5">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-slate-900">
+          <h2 className="text-base sm:text-lg font-bold text-black">
             Amenity Payment
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-black mt-0.5">
             {amenity.name} · {dateLabel} · {guestsCount} Guests
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200/80 p-4 space-y-1">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-black">
             Total Fee &amp; Refundable Deposit
           </p>
-          <p className="text-2xl font-bold font-mono text-slate-900">
+          <p className="text-2xl font-bold font-mono text-black">
             JMD ${totalAmount.toLocaleString()}
           </p>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-black">
             Deposit is refundable after event, subject to no damages and cleanup
             inspection.
           </p>
@@ -111,7 +111,7 @@ const AmenityPaymentView = ({
           <FieldGroup className="gap-4">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-800">
+                <p className="text-xs font-semibold text-black">
                   Select Payment Method
                 </p>
                 <button
@@ -138,12 +138,12 @@ const AmenityPaymentView = ({
                           : "border-slate-200 bg-white hover:border-slate-300"
                       )}
                     >
-                      <CreditCard className="size-4 text-slate-500 shrink-0" />
+                      <CreditCard className="size-4 text-black shrink-0" />
                       <div>
-                        <p className="text-xs font-bold text-slate-900">
+                        <p className="text-xs font-bold text-black">
                           {card.brandName}
                         </p>
-                        <p className="text-[11px] text-slate-400 font-mono">
+                        <p className="text-[11px] text-black font-mono">
                           •••• {card.last4} · Exp {card.expiry}
                         </p>
                       </div>
@@ -158,7 +158,7 @@ const AmenityPaymentView = ({
               name="agreeTerms"
               label="I agree to the Amenity Booking Terms & Conditions. The deposit is refundable after event, subject to no damages and satisfactory cleanup inspection."
               className="items-start gap-2.5"
-              labelClassName="text-xs! font-normal! text-slate-600! cursor-pointer"
+              labelClassName="text-xs! font-normal! text-black! cursor-pointer"
               checkboxClassName="mt-0.5 border-slate-300 bg-white data-[state=checked]:bg-[#0d5ef4] data-[state=checked]:border-[#0d5ef4] data-[state=checked]:text-white"
             />
 
@@ -186,7 +186,7 @@ const AmenityPaymentView = ({
         open={isAddCardOpen}
         onOpenChange={setIsAddCardOpen}
         maxWidth="sm:max-w-[440px]"
-        className="bg-white text-slate-900 border-slate-200 rounded-2xl p-6"
+        className="bg-white text-black border-slate-200 rounded-2xl p-6"
         title="Add Payment Card"
         description="Save a debit or credit card for amenity reservations."
         footer={
@@ -195,7 +195,7 @@ const AmenityPaymentView = ({
               type="button"
               variant="outline"
               onClick={() => setIsAddCardOpen(false)}
-              className="border-slate-200 bg-white text-slate-700"
+              className="border-slate-200 bg-white text-black"
             >
               Cancel
             </Button>
@@ -220,14 +220,14 @@ const AmenityPaymentView = ({
               name="cardHolder"
               label="Cardholder Name"
               placeholder="Jhon Doe"
-              inputClassName="h-10! py-0! bg-slate-50! border-slate-200! text-slate-900!"
+              inputClassName="h-10! py-0! bg-slate-50! border-slate-200! text-black!"
             />
             <FormInput
               control={addCardForm.control}
               name="cardNumber"
               label="Card Number"
               placeholder="4532 •••• •••• 6486"
-              inputClassName="h-10! py-0! bg-slate-50! border-slate-200! text-slate-900!"
+              inputClassName="h-10! py-0! bg-slate-50! border-slate-200! text-black!"
             />
             <div className="grid grid-cols-2 gap-3">
               <FormInput
@@ -235,14 +235,14 @@ const AmenityPaymentView = ({
                 name="expiry"
                 label="Expiry Date"
                 placeholder="12/28"
-                inputClassName="h-10! py-0! bg-slate-50! border-slate-200! text-slate-900!"
+                inputClassName="h-10! py-0! bg-slate-50! border-slate-200! text-black!"
               />
               <FormInput
                 control={addCardForm.control}
                 name="cvv"
                 label="CVV"
                 placeholder="123"
-                inputClassName="h-10! py-0! bg-slate-50! border-slate-200! text-slate-900!"
+                inputClassName="h-10! py-0! bg-slate-50! border-slate-200! text-black!"
               />
             </div>
           </FieldGroup>

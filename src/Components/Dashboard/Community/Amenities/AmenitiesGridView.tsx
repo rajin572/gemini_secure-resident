@@ -33,10 +33,10 @@ const AmenitiesGridView = ({
             </div>
 
             <div className="px-0.5 space-y-1.5">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+              <h3 className="text-sm sm:text-base font-bold text-black leading-snug">
                 {amenity.name}
               </h3>
-              <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">
+              <p className="text-xs text-black leading-relaxed line-clamp-2">
                 {amenity.description}
               </p>
             </div>
@@ -44,8 +44,8 @@ const AmenitiesGridView = ({
 
           <div className="space-y-3 px-0.5 pt-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium">
-                <Users className="size-3.5 text-slate-500" />
+              <span className="inline-flex items-center gap-1.5 text-black font-medium">
+                <Users className="size-3.5 text-black" />
                 Cap: {amenity.capacity}
               </span>
               <span className="font-mono font-semibold text-[#0d5ef4]">
@@ -57,7 +57,7 @@ const AmenitiesGridView = ({
               <button
                 type="button"
                 onClick={() => onViewDetails(amenity)}
-                className="h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition-colors cursor-pointer"
+                className="h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-black transition-colors cursor-pointer"
               >
                 View Details
               </button>

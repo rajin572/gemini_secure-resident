@@ -33,7 +33,7 @@ const AmenityCalendarView = ({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <div className="lg:col-span-7 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm sm:text-base font-bold text-slate-900">
+          <h3 className="text-sm sm:text-base font-bold text-black">
             {selectedMonth === "Oct 2026" ? "October 2026" : "August 2026"}
           </h3>
 
@@ -47,7 +47,7 @@ const AmenityCalendarView = ({
                   "px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer",
                   selectedMonth === month
                     ? "bg-[#081326] text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    : "bg-slate-100 text-black hover:bg-slate-200"
                 )}
               >
                 {month}
@@ -60,7 +60,7 @@ const AmenityCalendarView = ({
           {WEEK_DAYS.map((day) => (
             <div
               key={day}
-              className="text-[11px] font-medium text-slate-500 py-1"
+              className="text-[11px] font-medium text-black py-1"
             >
               {day}
             </div>
@@ -84,7 +84,7 @@ const AmenityCalendarView = ({
                     ? "bg-[#0d5ef4] text-white shadow-xs"
                     : hasEvent
                     ? "bg-blue-50 text-[#0d5ef4] border border-blue-200"
-                    : "text-slate-800 hover:bg-slate-100"
+                    : "text-black hover:bg-slate-100"
                 )}
               >
                 <span>{day}</span>
@@ -103,7 +103,7 @@ const AmenityCalendarView = ({
       </div>
 
       <div className="lg:col-span-5 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-4">
-        <h3 className="text-sm sm:text-base font-bold text-slate-900">
+        <h3 className="text-sm sm:text-base font-bold text-black">
           My Bookings on <span className="font-mono">{formattedDate}</span>
         </h3>
 
@@ -114,10 +114,10 @@ const AmenityCalendarView = ({
               className="rounded-xl border border-slate-200/80 p-4 flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <p className="text-xs sm:text-[13px] font-bold text-slate-900 truncate">
+                <p className="text-xs sm:text-[13px] font-bold text-black truncate">
                   {booking.amenityName}
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-black mt-0.5">
                   {booking.timeLabel} · {booking.status}
                 </p>
               </div>

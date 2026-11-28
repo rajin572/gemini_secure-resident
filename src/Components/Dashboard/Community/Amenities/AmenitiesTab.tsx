@@ -149,10 +149,10 @@ const AmenitiesTab = ({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-slate-900">
+          <h2 className="text-base sm:text-lg font-bold text-black">
             Amenities
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-black mt-0.5">
             You can browse, book, or track your amenity bookings.
           </p>
         </div>
@@ -168,8 +168,8 @@ const AmenitiesTab = ({
                 className={cn(
                   "px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
                   isActive
-                    ? "bg-white text-slate-900 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-white text-black shadow-2xs"
+                    : "text-black hover:text-black"
                 )}
               >
                 {item.label}

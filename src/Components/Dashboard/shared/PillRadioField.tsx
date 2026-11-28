@@ -18,6 +18,7 @@ interface PillRadioFieldProps<
   label?: ReactNode;
   labelClassName?: string;
   className?: string;
+  activeClassName?: string;
 }
 
 const PillRadioField = <
@@ -30,6 +31,7 @@ const PillRadioField = <
   label,
   labelClassName,
   className,
+  activeClassName = "border-[#155dfc] bg-[#155dfc] text-white",
 }: PillRadioFieldProps<TFieldValues, TName>) => {
   return (
     <FormBase
@@ -58,7 +60,7 @@ const PillRadioField = <
                 className={cn(
                   "h-9 cursor-pointer rounded-md border px-2 text-xs font-medium transition-colors",
                   isActive
-                    ? "border-[#155dfc] bg-[#155dfc] text-white"
+                    ? activeClassName
                     : "border-slate-200 bg-white text-black hover:bg-slate-50"
                 )}
               >

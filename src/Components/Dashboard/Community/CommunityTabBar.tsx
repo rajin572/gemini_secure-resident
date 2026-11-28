@@ -32,7 +32,7 @@ const CommunityTabBar = ({
         onChange={(value) => onChange(value as TCommunityTab)}
         className="bg-transparent p-0 gap-1 flex-nowrap"
         activeTabClassName="bg-[#0d5ef4] text-white rounded-lg px-3.5 py-2 text-xs font-semibold shadow-2xs"
-        inactiveTabClassName="text-slate-700 hover:bg-slate-100 hover:text-slate-900 rounded-lg px-3.5 py-2 text-xs font-medium"
+        inactiveTabClassName="text-black hover:bg-slate-100 hover:text-black rounded-lg px-3.5 py-2 text-xs font-medium"
       />
     </div>
   );

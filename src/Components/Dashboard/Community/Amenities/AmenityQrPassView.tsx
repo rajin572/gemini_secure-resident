@@ -17,7 +17,7 @@ const AmenityQrPassView = ({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 hover:text-[#0d5ef4] transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-black hover:text-[#0d5ef4] transition-colors cursor-pointer"
       >
         <ArrowLeft className="size-3.5" />
         <span>Back to Booking Details</span>
@@ -25,10 +25,10 @@ const AmenityQrPassView = ({
 
       <div className="max-w-md rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-2xs text-center space-y-5">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-slate-900">
+          <h2 className="text-base sm:text-lg font-bold text-black">
             Amenity Access QR Pass
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-black mt-1">
             {booking.amenityName} · {booking.dateLabel}
           </p>
         </div>
@@ -36,7 +36,7 @@ const AmenityQrPassView = ({
         <div className="mx-auto inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
           <svg
             viewBox="0 0 120 120"
-            className="size-36 text-slate-950"
+            className="size-36 text-black"
             role="img"
             aria-label={`QR Code for ${booking.accessCode}`}
           >
@@ -74,7 +74,7 @@ const AmenityQrPassView = ({
           </svg>
         </div>
 
-        <p className="text-sm font-mono font-bold tracking-wider text-slate-900">
+        <p className="text-sm font-mono font-bold tracking-wider text-black">
           {booking.accessCode}
         </p>
 

@@ -44,7 +44,7 @@ const AmenityBookingDetailView = ({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 hover:text-[#0d5ef4] transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-black hover:text-[#0d5ef4] transition-colors cursor-pointer"
       >
         <ArrowLeft className="size-3.5" />
         <span>Back to My Bookings</span>
@@ -59,11 +59,11 @@ const AmenityBookingDetailView = ({
             <h2 className="text-lg sm:text-xl font-bold text-white">
               {booking.amenityName}
             </h2>
-            <p className="text-xs text-[#9fb3cf]">{booking.location}</p>
+            <p className="text-xs text-white">{booking.location}</p>
           </div>
 
           <div className="text-right">
-            <p className="text-[11px] font-mono text-[#9fb3cf]">Access Code</p>
+            <p className="text-[11px] font-mono text-white">Access Code</p>
             <p className="text-base font-mono font-bold text-white mt-0.5">
               {booking.accessCode}
             </p>
@@ -73,45 +73,45 @@ const AmenityBookingDetailView = ({
         <div className="p-6 space-y-5">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
             <div>
-              <p className="text-slate-400">Event Title</p>
-              <p className="font-bold text-slate-900 mt-1">
+              <p className="text-black">Event Title</p>
+              <p className="font-bold text-black mt-1">
                 {booking.eventTitle}
               </p>
             </div>
             <div>
-              <p className="text-slate-400">Date</p>
-              <p className="font-bold text-slate-900 mt-1">
+              <p className="text-black">Date</p>
+              <p className="font-bold text-black mt-1">
                 {booking.dateLabel}
               </p>
             </div>
             <div>
-              <p className="text-slate-400">Time</p>
-              <p className="font-bold text-slate-900 mt-1">
+              <p className="text-black">Time</p>
+              <p className="font-bold text-black mt-1">
                 {booking.timeLabel}
               </p>
             </div>
             <div>
-              <p className="text-slate-400">Guests</p>
-              <p className="font-bold text-slate-900 mt-1">
+              <p className="text-black">Guests</p>
+              <p className="font-bold text-black mt-1">
                 {booking.guestsCount} Guests
               </p>
             </div>
           </div>
 
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-2 text-xs">
-            <div className="flex items-center justify-between text-slate-600">
+            <div className="flex items-center justify-between text-black">
               <span>Rental Charge (4 hrs)</span>
-              <span className="font-mono font-semibold text-slate-900">
+              <span className="font-mono font-semibold text-black">
                 JMD ${booking.rentalCharge.toLocaleString()}
               </span>
             </div>
-            <div className="flex items-center justify-between text-slate-600">
+            <div className="flex items-center justify-between text-black">
               <span>Refundable Security Bond</span>
-              <span className="font-mono font-semibold text-slate-900">
+              <span className="font-mono font-semibold text-black">
                 JMD ${booking.securityBond.toLocaleString()}
               </span>
             </div>
-            <div className="border-t border-slate-200 pt-2 flex items-center justify-between font-bold text-slate-900">
+            <div className="border-t border-slate-200 pt-2 flex items-center justify-between font-bold text-black">
               <span>Total Amount Paid</span>
               <span className="font-mono">
                 JMD ${booking.totalPaid.toLocaleString()}
@@ -135,7 +135,7 @@ const AmenityBookingDetailView = ({
               <button
                 type="button"
                 onClick={() => toast.info("Opening payment receipt...")}
-                className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 text-xs font-semibold text-slate-800 transition-colors cursor-pointer"
+                className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 text-xs font-semibold text-black transition-colors cursor-pointer"
               >
                 View Payment Receipt
               </button>
@@ -143,7 +143,7 @@ const AmenityBookingDetailView = ({
               <button
                 type="button"
                 onClick={onShowQrPass}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 text-xs font-semibold text-slate-800 transition-colors cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 text-xs font-semibold text-black transition-colors cursor-pointer"
               >
                 <QrCode className="size-3.5" />
                 <span>Show QR Pass</span>

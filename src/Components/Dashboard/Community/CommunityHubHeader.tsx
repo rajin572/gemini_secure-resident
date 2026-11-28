@@ -33,13 +33,13 @@ const CommunityHubHeader = ({
             <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white">
               Community Hub
             </h1>
-            <p className="text-xs text-[#9fb3cf]">
+            <p className="text-xs text-white">
               Governance, notices, incidents &amp; events
             </p>
           </div>
         </div>
 
-        <span className="rounded-lg bg-white px-3.5 py-1.5 text-xs font-bold text-slate-900 shadow-2xs">
+        <span className="rounded-lg bg-white px-3.5 py-1.5 text-xs font-bold text-black shadow-2xs">
           {summary.lotLabel}
         </span>
       </div>
@@ -52,10 +52,10 @@ const CommunityHubHeader = ({
             onClick={() => onSelectTab(card.tab)}
             className="rounded-xl bg-white hover:bg-slate-50 px-4 py-3 text-center transition-colors cursor-pointer shadow-2xs"
           >
-            <p className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            <p className="text-base sm:text-lg font-bold text-black leading-tight">
               {card.count}
             </p>
-            <p className="text-[11px] font-medium text-slate-600 mt-0.5">
+            <p className="text-[11px] font-medium text-black mt-0.5">
               {card.label}
             </p>
           </button>

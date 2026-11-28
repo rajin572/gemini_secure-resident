@@ -10,6 +10,7 @@ import PaymentResultPage from "@/pages/Dues/PaymentResultPage";
 import PaymentHistoryPage from "@/pages/Dues/PaymentHistoryPage";
 import AutoPaySettingsPage from "@/pages/Dues/AutoPaySettingsPage";
 import AddCardPage from "@/pages/Dues/AddCardPage";
+import CommunityPage from "@/pages/Community/CommunityPage";
 import MaintenancePage from "@/pages/Maintenance/MaintenancePage";
 import NewMaintenanceRequestPage from "@/pages/Maintenance/NewMaintenanceRequestPage";
 import MaintenanceDetailPage from "@/pages/Maintenance/MaintenanceDetailPage";
@@ -63,6 +64,7 @@ export const adminRoutes: NavGroup[] = [
         url: "community",
         icon: Building2,
         showChevron: false,
+        element: <CommunityPage />,
       },
       {
         title: "Maintenance",
