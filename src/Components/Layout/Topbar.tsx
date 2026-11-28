@@ -1,0 +1,77 @@
+import { useState } from "react";
+import { Bell, ShieldAlert } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { SidebarTrigger } from "../ui/sidebar";
+import { usePanicAlert } from "@/context/PanicAlertContext";
+import NotificationsSheet from "./Notifications/NotificationsSheet";
+import { DUMMY_RESIDENT_NOTIFICATIONS } from "./Notifications/notificationsDummyData";
+import { getBreadcrumb } from "./breadcrumbs";
+
+const Topbar = () => {
+  const { pathname } = useLocation();
+  const { openPanicModal } = usePanicAlert();
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+
+  const { parent, child } = getBreadcrumb(pathname);
+
+  const unreadCount = DUMMY_RESIDENT_NOTIFICATIONS.filter(
+    (item) => item.isUnread
+  ).length;
+
+  return (
+    <>
+      <div className="flex items-center justify-between w-full gap-4">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <SidebarTrigger className="md:hidden text-black hover:bg-slate-100 hover:text-black" />
+          <div className="flex items-center gap-2 text-xs sm:text-sm truncate">
+            <span className="hidden text-black truncate sm:inline">
+              Phoenix Park Village 1
+            </span>
+            <span className="hidden text-black sm:inline">/</span>
+            <span className="font-semibold text-black truncate">
+              {parent}
+              {child && (
+                <>
+                  <span className="mx-1.5 font-normal text-black">/</span>
+                  {child}
+                </>
+              )}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsNotificationsOpen(true)}
+            aria-label="Open notifications"
+            className="relative flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-black hover:bg-slate-50 transition-colors cursor-pointer"
+          >
+            <Bell className="size-4" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-[#ef4444] text-[10px] font-bold text-white shadow-xs">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={openPanicModal}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#eb2222] hover:bg-[#d11919] px-3.5 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+          >
+            <ShieldAlert className="size-3.5" />
+            <span>Panic SOS</span>
+          </button>
+        </div>
+      </div>
+
+      <NotificationsSheet
+        open={isNotificationsOpen}
+        onOpenChange={setIsNotificationsOpen}
+      />
+    </>
+  );
+};
+
+export default Topbar;
