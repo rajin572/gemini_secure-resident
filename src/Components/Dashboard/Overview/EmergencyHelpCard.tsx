@@ -10,14 +10,14 @@ const EmergencyHelpCard = ({ headline, subtitle }: EmergencyHelpCardProps) => {
   const { openPanicModal } = usePanicAlert();
 
   return (
-    <div className="rounded-2xl border border-amber-200/80 bg-[#fffbeb] p-5 flex flex-col justify-between gap-4 shadow-2xs">
-      <div className="space-y-3.5">
+    <div className="rounded-2xl border border-amber-100 bg-[#fff9ed] p-5 flex flex-col justify-between gap-5 shadow-2xs">
+      <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-[#f5b025] text-white shadow-xs">
-              <HelpCircle className="size-4" />
+            <div className="flex size-11 items-center justify-center rounded-xl bg-[#f4b43e] text-white shadow-xs">
+              <HelpCircle className="size-5" />
             </div>
-            <span className="text-xs sm:text-sm font-semibold text-black">
+            <span className="text-sm font-semibold text-black">
               Emergency &amp; Help
             </span>
           </div>
@@ -32,17 +32,17 @@ const EmergencyHelpCard = ({ headline, subtitle }: EmergencyHelpCardProps) => {
         </div>
 
         <div>
-          <p className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0b172a]">
+          <p className="text-2xl sm:text-[32px] sm:leading-10 font-bold tracking-tight text-black">
             {headline}
           </p>
-          <p className="text-xs text-black mt-1">{subtitle}</p>
+          <p className="text-sm text-black mt-1">{subtitle}</p>
         </div>
       </div>
 
       <button
         type="button"
         onClick={openPanicModal}
-        className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-[#eab32e] hover:bg-[#d69f1f] text-xs sm:text-sm font-semibold text-white transition-colors cursor-pointer"
+        className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-[#f4b43e] hover:bg-[#e2a129] text-sm font-semibold text-white transition-colors cursor-pointer"
       >
         <span>Take Help</span>
         <ChevronRight className="size-4" />

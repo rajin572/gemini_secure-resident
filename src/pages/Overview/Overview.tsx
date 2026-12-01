@@ -30,7 +30,7 @@ const OverviewPage = () => {
   }
 
   return (
-    <PageWraper className="p-4 sm:p-6 lg:p-8 space-y-5 min-h-0">
+    <PageWraper className="p-4 sm:p-6 lg:p-8 space-y-4 min-h-0">
       <HomeHeader
         residentName={homeData.residentName}
         lotLabel={homeData.lotLabel}
@@ -39,7 +39,7 @@ const OverviewPage = () => {
 
       <EstateHeroBanner communityName={homeData.communityName} />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <CommunityDuesCard
           currency={homeData.dues.currency}
           amount={homeData.dues.amount}

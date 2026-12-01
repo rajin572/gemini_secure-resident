@@ -16,20 +16,20 @@ const CommunityNoticeBanner = ({ notice }: CommunityNoticeBannerProps) => {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="w-full rounded-2xl border border-amber-200/80 bg-[#fef8e8] hover:bg-[#fdf2d4] px-5 py-4 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer"
+        className="w-full rounded-2xl border border-amber-100 bg-[#fcf4e1] hover:bg-[#faedcd] px-4 sm:px-6 py-3 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-4 min-w-0">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-100/70 text-[#d97706]">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#fbebc8] text-[#f0a30a]">
             <Megaphone className="size-5" />
           </div>
-          <div className="min-w-0 space-y-0.5">
-            <p className="text-[11px] font-medium text-black">
+          <div className="min-w-0">
+            <p className="text-sm text-black">
               Community Notices
             </p>
-            <p className="text-sm sm:text-base font-bold text-black truncate">
+            <p className="text-base sm:text-lg font-bold text-black truncate">
               {notice.title}
             </p>
-            <p className="text-xs text-black">{notice.summary}</p>
+            <p className="text-sm text-black">{notice.summary}</p>
           </div>
         </div>
 

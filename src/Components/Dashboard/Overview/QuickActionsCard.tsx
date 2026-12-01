@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  BellRing,
-  Calendar,
+  CalendarDays,
   OctagonAlert,
+  Siren,
   Users,
   Wallet,
 } from "lucide-react";
@@ -20,48 +20,48 @@ const QuickActionsCard = () => {
     {
       label: "Add Visitor",
       icon: Users,
-      iconBg: "bg-[#00b65e]",
+      iconBg: "bg-[#00a859]",
       cardClassName: "border-slate-200/80 bg-white hover:border-slate-300",
       onClick: () => navigate("/admin/visitors"),
     },
     {
       label: "Pay Dues",
       icon: Wallet,
-      iconBg: "bg-[#0d5ef4]",
+      iconBg: "bg-[#0e5cff]",
       cardClassName: "border-slate-200/80 bg-white hover:border-slate-300",
       onClick: () => navigate("/admin/dues"),
     },
     {
       label: "Report Incident",
       icon: OctagonAlert,
-      iconBg: "bg-[#eb2222]",
+      iconBg: "bg-[#ef2b2d]",
       cardClassName: "border-slate-200/80 bg-white hover:border-slate-300",
       onClick: () => setIsIncidentOpen(true),
     },
     {
       label: "Book Amenity",
-      icon: Calendar,
-      iconBg: "bg-[#8b3dff]",
+      icon: CalendarDays,
+      iconBg: "bg-[#7c3aed]",
       cardClassName: "border-slate-200/80 bg-white hover:border-slate-300",
       onClick: () => navigate("/admin/community"),
     },
     {
       label: "Panic SOS",
-      icon: BellRing,
-      iconBg: "bg-[#eb2222]",
-      cardClassName: "border-red-200 bg-[#fff5f5] hover:border-red-300",
+      icon: Siren,
+      iconBg: "bg-[#ef2b2d]",
+      cardClassName: "border-red-200 bg-[#fff9f9] hover:border-red-300",
       onClick: openPanicModal,
     },
   ];
 
   return (
     <>
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-4">
-        <h2 className="text-sm sm:text-base font-bold text-black">
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-2xs space-y-4">
+        <h2 className="text-base font-bold text-black">
           Quick Actions
         </h2>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-3.5">
           {actions.map((action) => {
             const Icon = action.icon;
             return (
@@ -70,19 +70,19 @@ const QuickActionsCard = () => {
                 type="button"
                 onClick={action.onClick}
                 className={cn(
-                  "rounded-2xl border px-4 py-5 flex flex-col items-center justify-center gap-3 transition-all cursor-pointer",
+                  "h-28 rounded-xl border px-3 flex flex-col items-center justify-center gap-3 transition-all cursor-pointer",
                   action.cardClassName
                 )}
               >
                 <div
                   className={cn(
-                    "flex size-11 items-center justify-center rounded-xl text-white shadow-xs",
+                    "flex size-[52px] items-center justify-center rounded-2xl text-white shadow-xs",
                     action.iconBg
                   )}
                 >
-                  <Icon className="size-5" />
+                  <Icon className="size-6" />
                 </div>
-                <span className="text-xs font-semibold text-black">
+                <span className="text-sm font-semibold text-black">
                   {action.label}
                 </span>
               </button>

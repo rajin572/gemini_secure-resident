@@ -10,7 +10,7 @@ import PanicAlertModal from "./PanicAlert/PanicAlertModal";
 const DashboardLayoutInner = () => {
   return (
     <SidebarProvider
-      style={{ "--sidebar-width": "15rem" } as CSSProperties}
+      style={{ "--sidebar-width": "16rem" } as CSSProperties}
       className="bg-[#f5f7fb] text-black"
     >
       <AppSidebar />

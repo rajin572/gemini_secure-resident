@@ -48,7 +48,7 @@ export function NavUser({ user }: { user: IJwtPayload | null }) {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="h-12 px-2.5 rounded-xl border border-white/10 bg-[#0b1b38] transition-colors hover:bg-[#11264b] data-[state=open]:bg-[#11264b] cursor-pointer w-full"
+              className="h-12 px-2.5 rounded-xl bg-[#1e365c] transition-colors hover:bg-[#26426e] data-[state=open]:bg-[#26426e] cursor-pointer w-full"
             >
               <Avatar className="size-8 rounded-full border border-white/30 bg-[#102447] shrink-0">
                 {user?.profileImage && (

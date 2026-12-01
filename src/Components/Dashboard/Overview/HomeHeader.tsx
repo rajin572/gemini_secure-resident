@@ -15,20 +15,20 @@ const HomeHeader = ({
   return (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
-        <p className="text-xs sm:text-sm font-medium text-black">
+        <p className="text-sm sm:text-base font-medium text-black">
           Welcome Back,
         </p>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-black mt-0.5">
+        <h1 className="text-2xl sm:text-[32px] sm:leading-9 font-bold tracking-tight text-black">
           {residentName}
         </h1>
-        <p className="text-xs sm:text-[13px] font-medium text-black mt-0.5">
+        <p className="text-sm sm:text-base font-medium text-black">
           {lotLabel} | {communityName}
         </p>
       </div>
 
       <Link
         to="/admin/profile"
-        className="inline-flex items-center justify-center gap-1.5 self-start sm:self-auto rounded-full bg-[#0d5ef4] hover:bg-[#0b52d6] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors"
+        className="inline-flex items-center justify-center gap-1.5 self-start sm:self-auto h-10 rounded-full bg-[#0e5cff] hover:bg-[#0b4fe0] px-5 text-sm font-semibold text-white shadow-xs transition-colors"
       >
         <span>My Profile</span>
         <ChevronRight className="size-4" />

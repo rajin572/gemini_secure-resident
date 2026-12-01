@@ -8,10 +8,10 @@ const EstateHeroBanner = ({
   communityName = "Phoenix Park Village 1",
 }: EstateHeroBannerProps) => {
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-[#dbeafe] shadow-xs h-44 sm:h-52 lg:h-[220px]">
+    <div className="relative w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-[#dbeafe] shadow-xs h-44 sm:h-52 lg:h-[238px]">
       <img
         src={AllImages.homeEstateBanner}
-        alt={`${communityName} gated entrance illustration`}
+        alt={`${communityName} gated entrance`}
         className="h-full w-full object-cover object-center"
       />
     </div>

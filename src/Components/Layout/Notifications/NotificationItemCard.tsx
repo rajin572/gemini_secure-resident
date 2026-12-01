@@ -15,23 +15,23 @@ const CATEGORY_ICON_CONFIG: Record<
 > = {
   SECURITY: {
     icon: ShieldAlert,
-    containerClassName: "bg-red-50 text-[#eb0000] border-red-100",
+    containerClassName: "bg-red-50 text-[#e7000b]",
   },
   VISITOR: {
     icon: Users,
-    containerClassName: "bg-blue-50 text-[#0d5ef4] border-blue-100",
+    containerClassName: "bg-blue-50 text-[#155dfc]",
   },
   AMENITY: {
     icon: Calendar,
-    containerClassName: "bg-indigo-50 text-[#2563eb] border-indigo-100",
+    containerClassName: "bg-blue-50 text-[#155dfc]",
   },
   NOTICE: {
     icon: Bell,
-    containerClassName: "bg-sky-50 text-[#0284c7] border-sky-100",
+    containerClassName: "bg-blue-50 text-[#155dfc]",
   },
   DUES: {
     icon: CreditCard,
-    containerClassName: "bg-amber-50 text-[#d97706] border-amber-100",
+    containerClassName: "bg-amber-50 text-[#e17100]",
   },
 };
 
@@ -51,11 +51,14 @@ const NotificationItemCard = ({
     <button
       type="button"
       onClick={() => onClick?.(notification)}
-      className="w-full flex items-start gap-3.5 px-5 py-4 text-left hover:bg-slate-50/80 transition-colors cursor-pointer"
+      className={cn(
+        "w-full flex items-start gap-3.5 px-6 py-4 text-left hover:bg-slate-50 transition-colors cursor-pointer",
+        notification.isUnread && "bg-[#f9fbff]"
+      )}
     >
       <div
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-xl border mt-0.5",
+          "flex size-9 shrink-0 items-center justify-center rounded-lg",
           config.containerClassName
         )}
       >
@@ -64,29 +67,29 @@ const NotificationItemCard = ({
 
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-black">
+          <span className="text-[13px] font-bold uppercase text-black">
             {notification.category}
           </span>
-          <span className="text-[11px] font-medium text-black shrink-0">
+          <span className="text-sm text-black shrink-0">
             {notification.timestampLabel}
           </span>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <p className="text-xs sm:text-[13px] font-bold text-black">
+          <p className="text-sm font-bold text-black">
             {notification.title}
           </p>
           {notification.isUnread && (
             <Tag
               theme="blue"
-              className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-blue-50 text-[#2563eb]"
+              className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-blue-50 text-[#155dfc]"
             >
               NEW
             </Tag>
           )}
         </div>
 
-        <p className="text-xs leading-relaxed text-black">
+        <p className="text-xs sm:text-[12.5px] leading-relaxed text-black">
           {notification.description}
         </p>
       </div>

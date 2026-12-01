@@ -12,7 +12,7 @@ import useUserData from "@/hooks/useUserData";
 import { IJwtPayload } from "@/types";
 import { Link } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
-import { AllImages } from "@/assets/AllImages";
+import BrandLogo from "./BrandLogo";
 import { usePanicAlert } from "@/context/PanicAlertContext";
 
 export function AppSidebar() {
@@ -32,32 +32,19 @@ export function AppSidebar() {
     <Sidebar
       collapsible="icon"
       variant="sidebar"
-      className="border-r border-[#0f2142] bg-[#05132b] select-none"
+      className="border-r border-white/10 select-none"
     >
-      <SidebarHeader className="px-4 pt-4 pb-3">
+      <SidebarHeader className="h-14 justify-center border-b border-white/10 px-5 py-0 sm:h-16 group-data-[collapsible=icon]:px-2">
         <Link
           to="/admin/overview"
-          className="flex items-center gap-2.5 group-data-[collapsible=icon]:justify-center"
+          aria-label="GeminiSecure Resident home"
+          className="flex items-center group-data-[collapsible=icon]:justify-center"
         >
-          <span className="inline-flex size-9 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#081734]">
-            <img
-              src={AllImages.geminiSecureLogo}
-              alt="GeminiSecure Resident"
-              className="h-full w-full object-cover scale-[1.2]"
-            />
-          </span>
-          <span className="flex flex-col whitespace-nowrap group-data-[collapsible=icon]:hidden">
-            <span className="text-sm font-bold tracking-tight leading-tight text-white">
-              Gemini<span className="text-[#ef4444]">Secure</span>
-            </span>
-            <span className="text-[9px] font-semibold uppercase tracking-[0.28em] leading-none text-white mt-0.5">
-              RESIDENT
-            </span>
-          </span>
+          <BrandLogo />
         </Link>
       </SidebarHeader>
 
-      <SidebarContent className="px-3 py-2 overflow-x-hidden">
+      <SidebarContent className="px-3 py-5 overflow-x-hidden">
         {adminRoutes?.map((props, index) => (
           <NavGroup key={props.title || `nav-group-${index}`} {...props} />
         ))}
@@ -67,7 +54,7 @@ export function AppSidebar() {
         <button
           type="button"
           onClick={openPanicModal}
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#eb2222] hover:bg-[#d11919] text-xs sm:text-sm font-semibold text-white transition-colors cursor-pointer group-data-[collapsible=icon]:px-0"
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#ef2b2d] hover:bg-[#d92022] text-xs sm:text-sm font-semibold text-white transition-colors cursor-pointer group-data-[collapsible=icon]:px-0"
         >
           <ShieldAlert className="size-4 shrink-0" />
           <span className="group-data-[collapsible=icon]:hidden">Panic SOS</span>

@@ -50,6 +50,9 @@ const DUMMY_DISPATCH: IPanicAlertDispatchData = {
   audioStreaming: true,
 };
 
+// A negative minimum rests the thumb a little way along the track at 0%.
+const SLIDER_MIN = -14;
+
 const PanicAlertModal = () => {
   const { isOpen, closePanicModal } = usePanicAlert();
   const [stage, setStage] = useState<"confirm" | "dispatched">("confirm");
@@ -100,7 +103,7 @@ const PanicAlertModal = () => {
   };
 
   const handleSlideChange = (val: number) => {
-    setSlideValue(val);
+    setSlideValue(Math.max(0, val));
     if (val >= 95) {
       setSlideValue(100);
       handleDispatchAlert();
@@ -120,47 +123,51 @@ const PanicAlertModal = () => {
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
   };
 
+  const slideFill = ((slideValue - SLIDER_MIN) / (100 - SLIDER_MIN)) * 100;
+
   return (
     <ReusableModal
       open={isOpen}
       onOpenChange={(open) => {
         if (!open) closePanicModal();
       }}
-      maxWidth="sm:max-w-[460px]"
+      maxWidth="sm:max-w-[512px]"
       className="p-0 overflow-hidden bg-white text-black border-0 rounded-2xl shadow-2xl gap-0"
       headerClassName="p-0 space-y-0"
       bodyClassName="p-0"
       closeButtonClassName={
         stage === "dispatched"
           ? "hidden"
-          : "text-white opacity-90 hover:opacity-100 top-5 right-5"
+          : "text-white opacity-100 cursor-pointer top-8 right-8 [&_svg]:size-5"
       }
       title={
         stage === "confirm" ? (
-          <div className="bg-[#eb0000] px-6 py-4 text-white flex items-center gap-3.5 text-left">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/15">
+          <div className="bg-[#e7000b] pl-6 pr-16 py-[22px] text-white flex items-center gap-3 text-left">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15">
               <ShieldAlert className="size-5 text-white" />
             </div>
             <div>
-              <p className="text-base font-bold leading-tight">Panic Alert</p>
-              <p className="text-xs font-normal text-white/90 mt-0.5">
+              <p className="text-xl font-bold leading-6">Panic Alert</p>
+              <p className="text-sm font-normal text-white">
                 Are you sure you want to send a Panic Alert?
               </p>
             </div>
           </div>
         ) : (
-          <div className="bg-[#eb0000] px-6 py-4 text-white text-left space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-semibold tracking-wider">
+          <div className="bg-[#e7000b] px-6 py-5 text-white text-left space-y-1.5">
+            <div className="flex items-center justify-between gap-3 text-xs sm:text-[13px] font-bold tracking-wider">
               <span className="inline-flex items-center gap-1.5 uppercase">
                 <span className="size-2 rounded-full bg-white animate-pulse" />
                 LIVE ALERT BROADCASTING
               </span>
-              <span className="font-medium">{DUMMY_DISPATCH.etaLabel}</span>
+              <span className="font-mono text-sm font-medium">
+                {DUMMY_DISPATCH.etaLabel}
+              </span>
             </div>
-            <p className="text-lg font-bold leading-tight">
+            <p className="text-xl font-bold leading-7">
               Security Dispatched to Lot 125
             </p>
-            <p className="text-xs font-normal text-white/90">
+            <p className="text-[13px] font-normal leading-5 text-white">
               Phoenix Park Gatehouse received coordinates &amp; resident ID.
             </p>
           </div>
@@ -168,18 +175,18 @@ const PanicAlertModal = () => {
       }
     >
       {stage === "confirm" ? (
-        <div className="p-5 sm:p-6 space-y-4 bg-white">
-          <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 bg-white">
+        <div className="p-5 sm:p-6 space-y-5 bg-white">
+          <div className="rounded-xl border border-slate-200 divide-y divide-slate-200 bg-[#f8fafc]">
             {CONFIRM_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
-                <div key={item.title} className="flex items-start gap-3 p-3.5">
-                  <Icon className="size-4 text-[#eb0000] shrink-0 mt-0.5" />
+                <div key={item.title} className="flex items-start gap-3 px-4 py-[18px]">
+                  <Icon className="size-5 text-[#e7000b] shrink-0" />
                   <div className="space-y-0.5">
-                    <p className="text-xs sm:text-[13px] font-semibold text-black">
+                    <p className="text-sm font-semibold text-black">
                       {item.title}
                     </p>
-                    <p className="text-[11px] leading-relaxed text-black">
+                    <p className="text-xs leading-4 text-black">
                       {item.description}
                     </p>
                   </div>
@@ -188,23 +195,26 @@ const PanicAlertModal = () => {
             })}
           </div>
 
-          <div className="rounded-xl border border-red-200 bg-[#fff5f5] p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between text-xs font-semibold text-[#dc2626]">
+          <div className="rounded-xl border border-red-200 bg-[#fef2f2] px-3.5 pt-3 pb-4 space-y-3">
+            <div className="flex items-center justify-between text-xs font-bold text-[#9f0712]">
               <span>Slide to Send Panic Alert</span>
               <span>{slideValue}%</span>
             </div>
             <input
               type="range"
-              min={0}
+              min={SLIDER_MIN}
               max={100}
               value={slideValue}
               onChange={(e) => handleSlideChange(Number(e.target.value))}
               aria-label="Slide to Send Panic Alert"
-              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer bg-red-200 accent-[#eb0000]"
+              style={{
+                background: `linear-gradient(to right, #e7000b ${slideFill}%, #d4d4d4 ${slideFill}%)`,
+              }}
+              className="block h-2 w-full cursor-pointer appearance-none rounded-full [&::-webkit-slider-thumb]:size-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#e7000b] [&::-moz-range-thumb]:size-6 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[#e7000b]"
             />
           </div>
 
-          <div className="space-y-2.5">
+          <div className="-mt-2 space-y-5">
             <Button
               type="button"
               onMouseDown={startHold}
@@ -213,7 +223,7 @@ const PanicAlertModal = () => {
               onTouchStart={startHold}
               onTouchEnd={cancelHold}
               onClick={handleDispatchAlert}
-              className="w-full h-11 rounded-xl bg-[#eb0000] hover:bg-[#d10000] text-white text-xs sm:text-sm font-semibold"
+              className="w-full h-11 rounded-lg bg-[#e7000b] hover:bg-[#c10007] text-white text-xs sm:text-sm font-semibold"
             >
               {isHolding
                 ? "Broadcasting Emergency Alert..."
@@ -224,7 +234,7 @@ const PanicAlertModal = () => {
               type="button"
               variant="outline"
               onClick={closePanicModal}
-              className="w-full h-10 rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-black text-xs sm:text-sm font-semibold"
+              className="w-full h-[42px] rounded-lg border-slate-300 bg-white hover:bg-slate-50 text-black text-sm font-semibold shadow-none"
             >
               Cancel
             </Button>
@@ -232,43 +242,43 @@ const PanicAlertModal = () => {
         </div>
       ) : (
         <div className="p-5 sm:p-6 space-y-4 bg-white">
-          <div className="rounded-xl border border-slate-200 p-4 grid grid-cols-2 gap-4 bg-white">
+          <div className="rounded-xl border border-slate-200 p-4 grid grid-cols-2 gap-x-4 gap-y-3.5 bg-[#f8fafc]">
             <div>
-              <p className="text-[11px] text-black">Responding Officer</p>
-              <p className="text-xs sm:text-[13px] font-bold text-black mt-0.5">
+              <p className="text-sm text-black">Responding Officer</p>
+              <p className="text-sm font-bold text-black">
                 {DUMMY_DISPATCH.respondingOfficer}
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-black">Assigned Unit</p>
-              <p className="text-xs sm:text-[13px] font-bold text-black mt-0.5">
+              <p className="text-sm text-black">Assigned Unit</p>
+              <p className="text-sm font-bold text-black">
                 {DUMMY_DISPATCH.assignedUnit}
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-black">Live GPS Coordinates</p>
-              <p className="text-xs font-mono font-semibold text-black mt-0.5">
+              <p className="text-sm text-black">Live GPS Coordinates</p>
+              <p className="text-xs font-mono font-bold text-black">
                 {DUMMY_DISPATCH.coordinates}
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-black">Resident / Lot</p>
-              <p className="text-xs sm:text-[13px] font-bold text-black mt-0.5">
+              <p className="text-sm text-black">Resident / Lot</p>
+              <p className="text-sm font-bold text-black">
                 {DUMMY_DISPATCH.residentLabel}
               </p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 p-3.5 flex items-center justify-between gap-3 bg-white">
+          <div className="rounded-xl border border-slate-200 p-4 flex items-center justify-between gap-3 bg-white">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-red-50 border border-red-100 text-[#eb0000]">
-                <Radio className="size-4" />
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#e7000b]">
+                <Radio className="size-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-[13px] font-bold text-black truncate">
+                <p className="text-xs sm:text-sm font-bold text-black">
                   Live Audio Streaming to Guardhouse
                 </p>
-                <p className="text-[11px] text-black truncate">
+                <p className="text-xs text-black">
                   {isMuted
                     ? "Microphone muted locally"
                     : "Allows officers to access in real time"}
@@ -279,7 +289,7 @@ const PanicAlertModal = () => {
             <button
               type="button"
               onClick={() => setIsMuted((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 px-3 py-1.5 text-xs font-semibold text-[#eb0000] transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 px-3 py-2 text-xs font-semibold text-[#e7000b] transition-colors cursor-pointer shrink-0"
             >
               {isMuted ? (
                 <>
@@ -295,17 +305,17 @@ const PanicAlertModal = () => {
             </button>
           </div>
 
-          <p className="text-center text-[11px] text-black">
+          <p className="text-center text-xs text-black">
             Emergency telemetry broadcast · Phoenix Park Village Response Net
           </p>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col gap-3 pt-2 min-[420px]:flex-row min-[420px]:items-center">
             <Button
               type="button"
               onClick={() =>
                 toast.info("Dialing Phoenix Park Gatehouse Dispatch...")
               }
-              className="flex-1 h-10 rounded-xl bg-[#0d5ef4] hover:bg-[#0b52d6] text-white text-xs sm:text-sm font-semibold"
+              className="h-10 rounded-lg bg-[#155dfc] hover:bg-[#0f4fe0] text-white text-sm font-semibold min-[420px]:flex-1"
             >
               <Phone className="size-4" />
               <span>Call Responding Patrol</span>
@@ -314,7 +324,7 @@ const PanicAlertModal = () => {
               type="button"
               variant="outline"
               onClick={handleCancelActiveAlert}
-              className="h-10 px-4 rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-black text-xs sm:text-sm font-semibold"
+              className="h-10 px-4 rounded-lg border-slate-300 bg-white hover:bg-slate-50 text-black text-sm font-semibold shadow-none"
             >
               Cancel Alert
             </Button>

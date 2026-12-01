@@ -167,13 +167,13 @@ input[type="number"]::-webkit-outer-spin-button {
   --chart-5: #e53935;
 
   /* Sidebar Colors */
-  --sidebar: #10192c;
+  --sidebar: #06204a;
   --sidebar-foreground: #9fb3cf;
   --sidebar-primary: #2061ef;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #2061ef;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #18233c;
+  --sidebar-border: #1d3560;
   --sidebar-ring: #2061ef;
 }
 
@@ -224,13 +224,13 @@ input[type="number"]::-webkit-outer-spin-button {
   --chart-5: #e53935;
 
   /* Sidebar Colors */
-  --sidebar: #10192c;
+  --sidebar: #06204a;
   --sidebar-foreground: #9fb3cf;
   --sidebar-primary: #2061ef;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #2061ef;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #18233c;
+  --sidebar-border: #1d3560;
   --sidebar-ring: #2061ef;
 }
 
