@@ -24,6 +24,13 @@ export interface IMaintenanceLog {
   updated_at: string;
 }
 
+export interface IMaintenanceVendor {
+  id: number;
+  company_name: string;
+  contact_person: string | null;
+  phone: string | null;
+}
+
 export interface IMaintenanceRequest {
   id: number;
   ticket_number: string;
@@ -42,6 +49,7 @@ export interface IMaintenanceRequest {
   created_at: string;
   updated_at: string;
   logs?: IMaintenanceLog[];
+  vendor: IMaintenanceVendor | null;
 }
 
 export interface IGetMaintenanceListArgs {

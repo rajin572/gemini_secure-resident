@@ -1,41 +1,35 @@
 import { Phone } from "lucide-react";
 import { Link } from "react-router-dom";
-import { toast } from "sonner";
 import { Button } from "@/Components/ui/button";
 import { IMaintenanceRequest } from "@/types";
-import { MANAGEMENT_PHONE } from "./maintenanceConstants";
+import MaintenanceStatusTag from "./MaintenanceStatusTag";
 
 interface TicketDetailActionsProps {
   ticket: IMaintenanceRequest;
 }
 
 const TicketDetailActions = ({ ticket }: TicketDetailActionsProps) => {
-  // No resident "mark completed" endpoint has been provided yet.
-  const handleMarkCompleted = () =>
-    toast.info("Marking a request as completed is not available yet.");
+  const vendorPhone = ticket.vendor?.phone;
 
   return (
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          asChild
-          className="h-10 rounded-md bg-[#155dfc] px-4 text-sm font-semibold text-white hover:bg-[#0f4fe0]"
-        >
-          <a href={`tel:${MANAGEMENT_PHONE}`}>
-            <Phone className="size-4" />
-            <span>Call Management</span>
-          </a>
-        </Button>
-        {ticket.status !== "completed" && (
+        {vendorPhone && (
           <Button
-            type="button"
-            variant="outline"
-            onClick={handleMarkCompleted}
-            className="h-10 rounded-md border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-800 shadow-none hover:bg-emerald-100 hover:text-emerald-800"
+            asChild
+            className="h-10 rounded-md bg-[#155dfc] px-4 text-sm font-semibold text-white hover:bg-[#0f4fe0]"
           >
-            Mark Completed
+            <a href={`tel:${vendorPhone}`}>
+              <Phone className="size-4" />
+              <span>Call Management</span>
+            </a>
           </Button>
         )}
+        {/* Only management closes a ticket, so residents see its status instead of an action. */}
+        <MaintenanceStatusTag
+          status={ticket.status}
+          className="inline-flex h-10 items-center px-4 text-sm font-semibold"
+        />
       </div>
       <Button
         asChild

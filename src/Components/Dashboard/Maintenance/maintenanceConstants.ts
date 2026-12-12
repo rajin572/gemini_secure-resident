@@ -87,5 +87,3 @@ export const MAINTENANCE_PRIORITY_OPTIONS: Array<{
   { value: "high", label: "High" },
   { value: "critical", label: "Critical" },
 ];
-
-export const MANAGEMENT_PHONE = "+18765550100";

@@ -4,6 +4,7 @@ import Cookies from "js-cookie";
 import { toast } from "sonner";
 import { SocketContext } from "./socket-context";
 import { decodedToken } from "../utils/jwt";
+import { ACCESS_TOKEN_KEY } from "../utils/authCookies";
 import { getSocketUrl } from "../helpers/config/socket-config";
 
 export const SocketProvider = ({ children }: { children: ReactNode }) => {
@@ -13,7 +14,7 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
   // Track token change — this picks up token after login
   useEffect(() => {
     const interval = setInterval(() => {
-      const currentToken = Cookies.get("gemini_secure_community_accessToken");
+      const currentToken = Cookies.get(ACCESS_TOKEN_KEY);
       setToken((prevToken) =>
         prevToken !== currentToken ? currentToken : prevToken
       );
@@ -28,7 +29,7 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
 
     const user = decodedToken(token);
     if (!user) {
-      Cookies.remove("gemini_secure_community_accessToken");
+      Cookies.remove(ACCESS_TOKEN_KEY, { path: "/" });
       toast.error("Invalid token. Please log in again.");
       return;
     }

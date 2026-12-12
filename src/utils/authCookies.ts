@@ -2,12 +2,12 @@ import Cookies from "js-cookie";
 
 export const RESIDENT_ROLE = "Resident";
 
-export const TOKEN_UPDATED_EVENT = "gemini_secure_community_accessToken_updated";
-export const ACCESS_TOKEN_KEY = "gemini_secure_community_accessToken";
-export const REFRESH_TOKEN_KEY = "gemini_secure_community_refreshToken";
-const REMEMBER_KEY = "gemini_secure_community_rememberMe";
-export const FORGET_EMAIL_KEY = "gemini_secure_community_forgetEmail";
-export const RESET_TOKEN_KEY = "gemini_secure_community_resetToken";
+export const TOKEN_UPDATED_EVENT = "gemini_secure_resident_accessToken_updated";
+export const ACCESS_TOKEN_KEY = "gemini_secure_resident_accessToken";
+export const REFRESH_TOKEN_KEY = "gemini_secure_resident_refreshToken";
+const REMEMBER_KEY = "gemini_secure_resident_rememberMe";
+export const FORGET_EMAIL_KEY = "gemini_secure_resident_forgetEmail";
+export const RESET_TOKEN_KEY = "gemini_secure_resident_resetToken";
 
 interface ITokenPair {
   access_token: string;

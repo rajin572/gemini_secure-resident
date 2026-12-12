@@ -15,16 +15,25 @@ import BylawsTab from "@/Components/Dashboard/Community/Bylaws/BylawsTab";
 import {
   DUMMY_AMENITIES,
   DUMMY_AMENITY_BOOKINGS,
-  DUMMY_BYLAWS,
-  DUMMY_COMMUNITY_SUMMARY,
-  DUMMY_ELECTION,
-  DUMMY_INCIDENTS,
-  DUMMY_MEETINGS,
-  DUMMY_NOTICES,
   DUMMY_SAVED_CARDS,
 } from "@/Components/Dashboard/Community/communityDummyData";
-import { TCommunityTab } from "@/types";
-// import { useGetCommunityHubOverviewQuery } from "@/redux/features/community/communityApi";
+import { NOTICE_LIST_LIMIT } from "@/Components/Dashboard/Community/Notices/noticeUtils";
+import {
+  ELECTION_LIST_LIMIT,
+  getElectionStatus,
+  pickFeaturedElection,
+} from "@/Components/Dashboard/Community/Voting/electionUtils";
+import { INCIDENT_LIST_LIMIT } from "@/Components/Dashboard/Community/Incidents/incidentConstants";
+import { MEETING_LIST_LIMIT } from "@/Components/Dashboard/Community/Meetings/meetingUtils";
+import { BYLAW_LIST_LIMIT } from "@/Components/Dashboard/Community/Bylaws/bylawConstants";
+import useCommunityId from "@/hooks/useCommunityId";
+import { useGetMeQuery } from "@/redux/features/auth/authApi";
+import { useGetNoticesQuery } from "@/redux/features/notice/noticeApi";
+import { useGetElectionsQuery } from "@/redux/features/election/electionApi";
+import { useGetIncidentsQuery } from "@/redux/features/incident/incidentApi";
+import { useGetMeetingsQuery } from "@/redux/features/meeting/meetingApi";
+import { useGetDocumentLibraryQuery } from "@/redux/features/documentLibrary/documentLibraryApi";
+import { ICommunityHubSummary, TCommunityTab } from "@/types";
 
 const VALID_TABS: TCommunityTab[] = [
   "all",
@@ -37,34 +46,65 @@ const VALID_TABS: TCommunityTab[] = [
 ];
 
 interface IDeepLink {
-  noticeId?: string;
-  incidentId?: string;
+  noticeId?: number;
+  incidentId?: number;
   reporting?: boolean;
+  electionId?: number;
   votingScreen?: TVotingScreen;
+  meetingId?: number;
 }
 
 const CommunityPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [deepLink, setDeepLink] = useState<IDeepLink>({});
+  const communityId = useCommunityId();
+  const { data: meData } = useGetMeQuery();
 
   const tabParam = searchParams.get("tab") as TCommunityTab | null;
   const activeTab: TCommunityTab =
     tabParam && VALID_TABS.includes(tabParam) ? tabParam : "all";
 
-  // TODO: wire to useGetCommunityHubOverviewQuery once the endpoint exists.
-  // const { data } = useGetCommunityHubOverviewQuery(undefined, {
-  //   refetchOnMountOrArgChange: true,
-  // });
-  // const overview = data?.data;
-  const summary = DUMMY_COMMUNITY_SUMMARY;
-  const amenities = DUMMY_AMENITIES;
-  const bookings = DUMMY_AMENITY_BOOKINGS;
-  const savedCards = DUMMY_SAVED_CARDS;
-  const notices = DUMMY_NOTICES;
-  const election = DUMMY_ELECTION;
-  const incidents = DUMMY_INCIDENTS;
-  const meetings = DUMMY_MEETINGS;
-  const bylaws = DUMMY_BYLAWS;
+  const listOptions = { refetchOnMountOrArgChange: true };
+  const communityOptions = { ...listOptions, skip: !communityId };
+
+  const { data: noticeData } = useGetNoticesQuery(
+    { page: 1, per_page: NOTICE_LIST_LIMIT },
+    listOptions
+  );
+  const { data: electionData } = useGetElectionsQuery(
+    { page: 1, per_page: ELECTION_LIST_LIMIT },
+    listOptions
+  );
+  const { data: incidentData } = useGetIncidentsQuery(
+    { page: 1, per_page: INCIDENT_LIST_LIMIT },
+    listOptions
+  );
+  const { data: meetingData } = useGetMeetingsQuery(
+    { community_id: communityId ?? 0, page: 1, per_page: MEETING_LIST_LIMIT },
+    communityOptions
+  );
+  const { data: bylawData } = useGetDocumentLibraryQuery(
+    { community_id: communityId ?? 0, page: 1, per_page: BYLAW_LIST_LIMIT },
+    communityOptions
+  );
+
+  const notices = noticeData?.data?.data ?? [];
+  const elections = electionData?.data?.data ?? [];
+  const incidentCounts = incidentData?.data?.counts;
+  const meetings = meetingData?.data?.data ?? [];
+  const bylaws = bylawData?.data?.data ?? [];
+  const lotNumber = meData?.data?.resident?.lot_number;
+
+  const summary: ICommunityHubSummary = {
+    ballotCount: elections.filter(
+      (item) => getElectionStatus(item.status) === "voting_open"
+    ).length,
+    noticesCount: noticeData?.data?.total ?? 0,
+    incidentsCount: incidentCounts?.all ?? 0,
+    meetingsCount: meetingData?.data?.total ?? 0,
+    bylawsCount: bylawData?.data?.total ?? 0,
+    lotLabel: lotNumber ? `Lot ${lotNumber}` : "",
+  };
 
   const openTab = (tab: TCommunityTab, link: IDeepLink = {}) => {
     setDeepLink(link);
@@ -76,19 +116,17 @@ const CommunityPage = () => {
       case "amenities":
         return (
           <AmenitiesTab
-            amenities={amenities}
-            bookings={bookings}
-            savedCards={savedCards}
+            amenities={DUMMY_AMENITIES}
+            bookings={DUMMY_AMENITY_BOOKINGS}
+            savedCards={DUMMY_SAVED_CARDS}
           />
         );
       case "notices":
-        return (
-          <NoticesTab notices={notices} initialNoticeId={deepLink.noticeId} />
-        );
+        return <NoticesTab initialNoticeId={deepLink.noticeId} />;
       case "voting":
         return (
           <VotingTab
-            election={election}
+            initialElectionId={deepLink.electionId}
             initialScreen={deepLink.votingScreen}
             onBackToHub={() => openTab("all")}
           />
@@ -96,31 +134,33 @@ const CommunityPage = () => {
       case "incidents":
         return (
           <IncidentsTab
-            incidents={incidents}
             initialIncidentId={deepLink.incidentId}
             initialReporting={deepLink.reporting}
           />
         );
       case "meetings":
-        return <MeetingsTab meetings={meetings} />;
+        return <MeetingsTab initialMeetingId={deepLink.meetingId} />;
       case "bylaws":
-        return <BylawsTab bylaws={bylaws} />;
+        return <BylawsTab />;
       default:
         return (
           <AllUpdatesTab
-            election={election}
-            incidents={incidents}
+            election={pickFeaturedElection(elections)}
+            incidents={incidentData?.data?.reports?.data ?? []}
+            activeIncidentsCount={incidentCounts?.in_progress ?? 0}
             notices={notices}
             meetings={meetings}
+            meetingsCount={summary.meetingsCount}
             bylaws={bylaws}
+            bylawsCount={summary.bylawsCount}
             onNavigateTab={(tab) => openTab(tab)}
             onOpenNotice={(noticeId) => openTab("notices", { noticeId })}
             onOpenIncident={(incidentId) => openTab("incidents", { incidentId })}
             onReportIssue={() => openTab("incidents", { reporting: true })}
-            onOpenVotingBallot={() => openTab("voting", { votingScreen: "ballot" })}
-            onOpenVotingResults={() =>
-              openTab("voting", { votingScreen: "results" })
+            onOpenElection={(electionId, votingScreen) =>
+              openTab("voting", { electionId, votingScreen })
             }
+            onOpenMeeting={(meetingId) => openTab("meetings", { meetingId })}
           />
         );
     }
@@ -132,8 +172,8 @@ const CommunityPage = () => {
       <CommunityTabBar
         activeTab={activeTab}
         onChange={(tab) => openTab(tab)}
-        amenitiesCount={bookings.length}
-        noticesCount={notices.length}
+        amenitiesCount={DUMMY_AMENITY_BOOKINGS.length}
+        noticesCount={summary.noticesCount}
       />
       {renderTab()}
     </PageWraper>

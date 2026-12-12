@@ -1,74 +1,73 @@
-import { useEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
 
-const SpinLoader = () => {
-  const scissorsRef = useRef<SVGGElement>(null);
-  const bladeTopRef = useRef<SVGGElement>(null);
-  const bladeBottomRef = useRef<SVGGElement>(null);
-  const dashRef = useRef<SVGLineElement>(null);
+const SHIELD_PATH =
+  "M32 10 L50 17 V30 C50 41.5 42.5 50.5 32 54 C21.5 50.5 14 41.5 14 30 V17 Z";
 
-  useEffect(() => {
-    let frameId: number;
-    let startTime: number | null = null;
-    const dur = 2600;
-    const distance = 170;
-    const startX = 10;
+interface SpinLoaderProps {
+  label?: string;
+  className?: string;
+}
 
-    const frame = (ts: number) => {
-      if (startTime === null) startTime = ts;
-      let t = ((ts - startTime) % (dur * 2)) / dur;
-      if (t > 1) t = 2 - t;
-
-      const x = startX + t * distance;
-      scissorsRef.current?.setAttribute("transform", `translate(${x.toFixed(1)},30)`);
-
-      const snip = (Math.sin((((ts - startTime) % 260) / 260) * Math.PI * 2) + 1) / 2;
-      const angle = 6 + snip * 16;
-      bladeTopRef.current?.setAttribute("transform", `rotate(-${angle.toFixed(1)})`);
-      bladeBottomRef.current?.setAttribute("transform", `rotate(${angle.toFixed(1)})`);
-
-      dashRef.current?.setAttribute("stroke-dashoffset", (-(t * distance)).toFixed(1));
-
-      frameId = requestAnimationFrame(frame);
-    };
-    frameId = requestAnimationFrame(frame);
-
-    return () => cancelAnimationFrame(frameId);
-  }, []);
-
+const SpinLoader = ({ label = "Loading", className }: SpinLoaderProps) => {
   return (
-    <div className="flex h-full w-full justify-center items-center">
-      <svg
-        viewBox="0 0 220 60"
-        width="100%"
-        height="auto"
-        preserveAspectRatio="xMidYMid meet"
-        className="max-w-[140px] sm:max-w-[220px]"
-        role="img"
-        aria-label="Loading"
-      >
-        <line
-          ref={dashRef}
-          x1="46"
-          y1="30"
-          x2="210"
-          y2="30"
-          stroke="#8b48fb"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeDasharray="6 6"
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn(
+        "flex h-full w-full flex-col items-center justify-center gap-2",
+        className
+      )}
+    >
+      <svg viewBox="0 0 64 64" className="size-16 sm:size-20" aria-hidden>
+        <circle
+          cx="32"
+          cy="32"
+          r="22"
+          fill="none"
+          stroke="#2061ef"
+          strokeWidth="1.5"
+          className="gs-loader-ping"
         />
-        <g ref={scissorsRef} transform="translate(10,30)">
-          <g ref={bladeTopRef} transform="rotate(-14)">
-            <ellipse cx="-6" cy="0" rx="9" ry="6.5" fill="none" stroke="#8b48fb" strokeWidth="3" />
-            <line x1="2" y1="0" x2="34" y2="0" stroke="#8b48fb" strokeWidth="3" strokeLinecap="round" />
-          </g>
-          <g ref={bladeBottomRef} transform="rotate(14)">
-            <ellipse cx="-6" cy="0" rx="9" ry="6.5" fill="none" stroke="#8b48fb" strokeWidth="3" />
-            <line x1="2" y1="0" x2="34" y2="0" stroke="#8b48fb" strokeWidth="3" strokeLinecap="round" />
-          </g>
-          <circle cx="0" cy="0" r="2.4" fill="#8b48fb" />
-        </g>
+        <circle
+          cx="32"
+          cy="32"
+          r="22"
+          fill="none"
+          stroke="#2061ef"
+          strokeWidth="1.5"
+          className="gs-loader-ping gs-loader-ping-delay"
+        />
+        <path d={SHIELD_PATH} fill="#2061ef" fillOpacity="0.08" />
+        <path
+          d={SHIELD_PATH}
+          pathLength={100}
+          fill="none"
+          stroke="#06204a"
+          strokeWidth="3"
+          strokeLinejoin="round"
+          className="gs-loader-shield"
+        />
+        <path
+          d="M24.5 31.5 L29.5 36.5 L40 25.5"
+          pathLength={100}
+          fill="none"
+          stroke="#2061ef"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="gs-loader-check"
+        />
       </svg>
+      {label && (
+        <p className="flex items-center text-xs sm:text-sm font-medium text-slate-500">
+          {label}
+          <span aria-hidden className="ml-0.5 flex">
+            <span className="gs-loader-dot">.</span>
+            <span className="gs-loader-dot [animation-delay:0.2s]">.</span>
+            <span className="gs-loader-dot [animation-delay:0.4s]">.</span>
+          </span>
+        </p>
+      )}
     </div>
   );
 };

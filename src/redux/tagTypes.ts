@@ -23,6 +23,12 @@ export const tagTypes = {
   emergencyContact: "EmergencyContact",
   helpCenter: "HelpCenter",
   recentActivity: "RecentActivity",
+  notification: "Notification",
+  notice: "Notice",
+  election: "Election",
+  incident: "Incident",
+  meeting: "Meeting",
+  documentLibrary: "DocumentLibrary",
 };
 
 export const tagTypesList = [
@@ -50,4 +56,10 @@ export const tagTypesList = [
   tagTypes.emergencyContact,
   tagTypes.helpCenter,
   tagTypes.recentActivity,
+  tagTypes.notification,
+  tagTypes.notice,
+  tagTypes.election,
+  tagTypes.incident,
+  tagTypes.meeting,
+  tagTypes.documentLibrary,
 ];

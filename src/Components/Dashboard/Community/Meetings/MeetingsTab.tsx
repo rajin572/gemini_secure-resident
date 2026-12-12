@@ -1,63 +1,77 @@
 import { useState } from "react";
-import { ICommunityMeeting, TRsvpChoice } from "@/types";
+import ReusablePagination from "@/Components/ui/CustomUi/ReusablePagination";
+import SpinLoader from "@/Components/ui/CustomUi/SpinLoader";
+import useCommunityId from "@/hooks/useCommunityId";
+import { useGetMeetingsQuery } from "@/redux/features/meeting/meetingApi";
 import { cn } from "@/lib/utils";
 import MeetingDetailCard from "./MeetingDetailCard";
-// import { useUpdateMeetingRsvpMutation } from "@/redux/features/community/communityApi";
-// import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
+import { MEETING_LIST_LIMIT, getMeetingShortLabel } from "./meetingUtils";
 
 interface MeetingsTabProps {
-  meetings: ICommunityMeeting[];
+  initialMeetingId?: number;
 }
 
-const MeetingsTab = ({ meetings }: MeetingsTabProps) => {
-  const [activeId, setActiveId] = useState(meetings[0]._id);
-  const [rsvpByMeeting, setRsvpByMeeting] = useState<
-    Record<string, TRsvpChoice>
-  >(() =>
-    Object.fromEntries(meetings.map((meeting) => [meeting._id, meeting.selectedRsvp]))
+const MeetingsTab = ({ initialMeetingId }: MeetingsTabProps) => {
+  const communityId = useCommunityId();
+  const [currentPage, setCurrentPage] = useState(1);
+  const [activeId, setActiveId] = useState(initialMeetingId);
+
+  const { data, isFetching } = useGetMeetingsQuery(
+    { community_id: communityId ?? 0, page: currentPage, per_page: MEETING_LIST_LIMIT },
+    { skip: !communityId, refetchOnMountOrArgChange: true }
   );
 
-  // TODO: wire to useUpdateMeetingRsvpMutation once the endpoint exists.
-  // const [updateRsvp] = useUpdateMeetingRsvpMutation();
+  const meetings = data?.data?.data ?? [];
+  const total = data?.data?.total ?? 0;
+  const activeMeeting =
+    meetings.find((meeting) => meeting.id === activeId) ?? meetings[0];
 
-  const activeMeeting = meetings.find((meeting) => meeting._id === activeId);
-  if (!activeMeeting) return null;
+  if (isFetching && meetings.length === 0) {
+    return (
+      <div className="flex justify-center py-20">
+        <SpinLoader />
+      </div>
+    );
+  }
 
-  const handleRsvpChange = async (choice: TRsvpChoice) => {
-    // const res = await tryCatchWrapper(
-    //   updateRsvp,
-    //   { body: { meetingId: activeMeeting._id, rsvpChoice: choice } },
-    //   { toastLoadingMessage: "Saving RSVP..." }
-    // );
-    // if (!res?.success) return;
-    setRsvpByMeeting((prev) => ({ ...prev, [activeMeeting._id]: choice }));
-  };
+  if (!activeMeeting) {
+    return (
+      <div className="py-10 text-center text-sm text-secondbase-color">
+        No meetings scheduled.
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         {meetings.map((meeting) => (
           <button
-            key={meeting._id}
+            key={meeting.id}
             type="button"
-            onClick={() => setActiveId(meeting._id)}
+            onClick={() => setActiveId(meeting.id)}
             className={cn(
               "cursor-pointer rounded-lg border px-4 py-2 text-left text-sm font-semibold transition-colors",
-              meeting._id === activeId
+              meeting.id === activeMeeting.id
                 ? "border-[#101828] bg-[#101828] text-white"
                 : "border-slate-200 bg-white text-black hover:bg-slate-50"
             )}
           >
-            {meeting.shortLabel}
+            {getMeetingShortLabel(meeting)}
           </button>
         ))}
       </div>
 
-      <MeetingDetailCard
-        meeting={activeMeeting}
-        rsvp={rsvpByMeeting[activeMeeting._id]}
-        onRsvpChange={handleRsvpChange}
-      />
+      {total > MEETING_LIST_LIMIT && (
+        <ReusablePagination
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          limit={MEETING_LIST_LIMIT}
+          total={total}
+        />
+      )}
+
+      <MeetingDetailCard key={activeMeeting.id} listItem={activeMeeting} />
     </div>
   );
 };

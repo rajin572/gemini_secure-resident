@@ -120,7 +120,7 @@ const MaintenanceRequestForm = () => {
             inputClassName={lightInputClass}
           />
 
-          <DictateButton />
+          <DictateButton control={form.control} name="description" />
 
           <FormTextarea
             control={form.control}

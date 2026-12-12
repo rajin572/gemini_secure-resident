@@ -115,3 +115,5 @@ Lists are Laravel paginators (`current_page`, `data`, `last_page`, `per_page`, `
 - User supplied Auth → "update avatar": `POST /v1/profile/avatar`, form-data `avatar` → "Change Photo" button restored on Edit Profile.
 - User rule: **Settings needs no API**; Security & Authentication shows **only Emergency Panic Hold Duration** (design comment: "no need multiple option" on the extra rows).
 - **2026-12-12** — User rule: attachments open in a modal inside the website on every page → vehicle images use `AttachmentThumbnails` / `AttachmentViewerModal`.
+- **2026-12-12** — User asked for a "Relative" option in the Household Type dropdown → added to `FAMILY_RELATIONS` (before "Other"); Emergency Contact types reuse it.
+- **2026-12-12** — User reported no way to remove a picked photo and a browser alert ("Maximum 1 files allowed") on re-pick → `PhotoUploadField` shows a Remove button once a photo is chosen (avatar falls back to the saved image/initials); shared `FileUpload` now replaces the file when `maxFiles=1` and shows a toast instead of `alert()` for multi-file limits.

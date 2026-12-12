@@ -35,10 +35,10 @@ export type AddPaymentCardFormValues = z.infer<typeof addPaymentCardSchema>;
 
 export const communityIncidentSchema = z.object({
   classification: requiredText("Incident Classification"),
-  priority: z.enum(["Low", "Medium", "High", "Critical"]),
+  category: z.enum(["low", "medium", "high", "critical"]),
   details: requiredText("Incident Details", 1500),
-  exactLocation: requiredText("Exact Location", 150),
-  evidence: z.array(z.custom<FileWithPreview>()).max(5).optional(),
+  location_details: requiredText("Exact Location", 255),
+  attachments: z.array(z.custom<FileWithPreview>()).max(5),
 });
 
 export type CommunityIncidentFormValues = z.infer<typeof communityIncidentSchema>;

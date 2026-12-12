@@ -1,33 +1,69 @@
 import { useState } from "react";
-import { ICommunityNoticeItem } from "@/types";
+import SpinLoader from "@/Components/ui/CustomUi/SpinLoader";
+import ReusablePagination from "@/Components/ui/CustomUi/ReusablePagination";
+import { useGetNoticesQuery } from "@/redux/features/notice/noticeApi";
 import NoticeCard from "./NoticeCard";
 import NoticeDetailView from "./NoticeDetailView";
+import { NOTICE_LIST_LIMIT } from "./noticeUtils";
 
 interface NoticesTabProps {
-  notices: ICommunityNoticeItem[];
-  initialNoticeId?: string;
+  initialNoticeId?: number;
 }
 
-const NoticesTab = ({ notices, initialNoticeId }: NoticesTabProps) => {
-  const [selectedId, setSelectedId] = useState<string | undefined>(
+const NoticesTab = ({ initialNoticeId }: NoticesTabProps) => {
+  const [selectedId, setSelectedId] = useState<number | undefined>(
     initialNoticeId
   );
-  const selected = notices.find((notice) => notice._id === selectedId);
+  const [currentPage, setCurrentPage] = useState(1);
 
-  if (selected) {
+  const { data, isFetching } = useGetNoticesQuery(
+    { page: currentPage, per_page: NOTICE_LIST_LIMIT },
+    { refetchOnMountOrArgChange: true, skip: selectedId !== undefined }
+  );
+
+  if (selectedId !== undefined) {
     return (
       <NoticeDetailView
-        notice={selected}
+        noticeId={selectedId}
         onBack={() => setSelectedId(undefined)}
       />
     );
   }
 
+  if (isFetching) {
+    return (
+      <div className="flex justify-center py-20">
+        <SpinLoader />
+      </div>
+    );
+  }
+
+  const notices = data?.data?.data ?? [];
+  const total = data?.data?.total ?? 0;
+
+  if (notices.length === 0) {
+    return (
+      <div className="py-10 text-center text-sm text-secondbase-color">
+        No notices found.
+      </div>
+    );
+  }
+
   return (
-    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-      {notices.map((notice) => (
-        <NoticeCard key={notice._id} notice={notice} onRead={setSelectedId} />
-      ))}
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {notices.map((notice) => (
+          <NoticeCard key={notice.id} notice={notice} onRead={setSelectedId} />
+        ))}
+      </div>
+      {total > NOTICE_LIST_LIMIT && (
+        <ReusablePagination
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          limit={NOTICE_LIST_LIMIT}
+          total={total}
+        />
+      )}
     </div>
   );
 };

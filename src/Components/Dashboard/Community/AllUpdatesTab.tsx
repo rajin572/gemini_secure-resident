@@ -2,63 +2,95 @@ import {
   AlertTriangle,
   ArrowRight,
   Calendar,
-  Download,
-  FileText,
   Gavel,
   Vote,
 } from "lucide-react";
-import Tag from "@/Components/ui/CustomUi/ReuseTag";
 import {
-  ICommunityBylawDoc,
-  ICommunityIncidentItem,
-  ICommunityMeeting,
-  ICommunityNoticeItem,
-  IElectionSummary,
+  IDocumentLibraryItem,
+  IIncidentReport,
+  IMeeting,
+  IElectionListItem,
+  INotice,
   TCommunityTab,
 } from "@/types";
-import { toast } from "sonner";
+import dayjs from "dayjs";
+import { formatReceiptDateTime } from "@/utils/dateFormet";
+import IncidentStatusTag from "./Incidents/IncidentStatusTag";
+import { getMeetingRsvpLabel } from "./Meetings/meetingUtils";
+import DocumentTile from "./shared/DocumentTile";
+import { getAttachmentName } from "@/Components/ui/CustomUi/AttachmentViewer/attachmentUtils";
+import { getNoticePublishedLabel } from "./Notices/noticeUtils";
+import {
+  canViewElectionResults,
+  formatElectionDate,
+  getElectionStatus,
+  getElectionStatusMeta,
+} from "./Voting/electionUtils";
+import { TVotingScreen } from "./Voting/VotingTab";
 
 interface AllUpdatesTabProps {
-  election: IElectionSummary;
-  incidents: ICommunityIncidentItem[];
-  notices: ICommunityNoticeItem[];
-  meetings: ICommunityMeeting[];
-  bylaws: ICommunityBylawDoc[];
+  election?: IElectionListItem;
+  incidents: IIncidentReport[];
+  activeIncidentsCount: number;
+  notices: INotice[];
+  meetings: IMeeting[];
+  meetingsCount: number;
+  bylaws: IDocumentLibraryItem[];
+  bylawsCount: number;
   onNavigateTab: (tab: TCommunityTab) => void;
-  onOpenNotice: (noticeId: string) => void;
-  onOpenIncident: (incidentId: string) => void;
+  onOpenNotice: (noticeId: number) => void;
+  onOpenIncident: (incidentId: number) => void;
+  onOpenMeeting: (meetingId: number) => void;
   onReportIssue: () => void;
-  onOpenVotingBallot: () => void;
-  onOpenVotingResults: () => void;
+  onOpenElection: (electionId: number, screen: TVotingScreen) => void;
 }
 
 const AllUpdatesTab = ({
   election,
   incidents,
+  activeIncidentsCount,
   notices,
   meetings,
+  meetingsCount,
   bylaws,
+  bylawsCount,
   onNavigateTab,
   onOpenNotice,
   onOpenIncident,
+  onOpenMeeting,
   onReportIssue,
-  onOpenVotingBallot,
-  onOpenVotingResults,
+  onOpenElection,
 }: AllUpdatesTabProps) => {
+  const electionStatus = election ? getElectionStatusMeta(election.status) : null;
+  const electionAction = (() => {
+    if (!election) return null;
+    const status = getElectionStatus(election.status);
+    if (status === "voting_open" && !election.has_resident_voted) {
+      return { label: "Vote Now", screen: "ballot" as TVotingScreen };
+    }
+    if (status === "nomination") {
+      return { label: "Apply for Nomination", screen: "details" as TVotingScreen };
+    }
+    if (canViewElectionResults(election.status, election.is_result_published)) {
+      return { label: "View Results", screen: "results" as TVotingScreen };
+    }
+    return null;
+  })();
+
   const quickCards = [
     {
       icon: Vote,
       iconClassName: "text-[#0d5ef4]",
-      badge: "Ballot Open",
-      badgeClassName: "text-[#00a86b]",
+      badge: electionStatus?.label ?? "No elections",
+      badgeClassName: electionStatus?.textClassName ?? "text-black",
       title: "E-Voting",
-      subtitle: election.title,
+      subtitle: election?.title ?? "Community elections",
       tab: "voting" as TCommunityTab,
     },
     {
       icon: Calendar,
       iconClassName: "text-[#7c3aed]",
-      badge: `${meetings.length} scheduled`,
+      badge: `${meetingsCount} scheduled`,
       badgeClassName: "text-black",
       title: "Meetings",
       subtitle: "AGM & Town Halls",
@@ -67,7 +99,7 @@ const AllUpdatesTab = ({
     {
       icon: AlertTriangle,
       iconClassName: "text-[#ea580c]",
-      badge: `${incidents.filter((i) => i.status === "In Progress").length} active`,
+      badge: `${activeIncidentsCount} active`,
       badgeClassName: "text-[#ea580c]",
       title: "Incidents",
       subtitle: "Safety & patrol reports",
@@ -76,7 +108,7 @@ const AllUpdatesTab = ({
     {
       icon: Gavel,
       iconClassName: "text-black",
-      badge: `${bylaws.length} charters`,
+      badge: `${bylawsCount} documents`,
       badgeClassName: "text-black",
       title: "Bylaws",
       subtitle: "Official estate documents",
@@ -113,37 +145,42 @@ const AllUpdatesTab = ({
         })}
       </div>
 
-      <div className="rounded-2xl bg-[#071e46] p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm">
-        <div className="space-y-1">
-          <p className="text-[11px] font-semibold text-[#10b981]">
-            Active · Ballot Open
-          </p>
-          <h2 className="text-base sm:text-lg font-bold text-white">
-            {election.title}
-          </h2>
-          <p className="text-xs text-white">
-            {election.endsAtLabel} · {election.openPositionsCount} Positions |{" "}
-            {election.totalCandidatesCount} Candidates
-          </p>
-        </div>
+      {election && electionStatus && (
+        <div className="rounded-2xl bg-[#071e46] p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm">
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold text-[#10b981]">
+              {electionStatus.label}
+            </p>
+            <h2 className="text-base sm:text-lg font-bold text-white">
+              {election.title}
+            </h2>
+            <p className="text-xs text-white">
+              Voting ends {formatElectionDate(election.voting_ends_at)} ·{" "}
+              {election.positions_count} Positions |{" "}
+              {election.candidates_count} Candidates
+            </p>
+          </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenVotingResults}
-            className="h-9 rounded-lg bg-[#2b3f63] hover:bg-[#354c75] px-4 text-xs font-semibold text-white transition-colors cursor-pointer"
-          >
-            View Results
-          </button>
-          <button
-            type="button"
-            onClick={onOpenVotingBallot}
-            className="h-9 rounded-lg bg-[#0d5ef4] hover:bg-[#0b52d6] px-4 text-xs font-semibold text-white transition-colors cursor-pointer"
-          >
-            Vote Now
-          </button>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenElection(election.id, "details")}
+              className="h-9 rounded-lg bg-[#2b3f63] hover:bg-[#354c75] px-4 text-xs font-semibold text-white transition-colors cursor-pointer"
+            >
+              View Details
+            </button>
+            {electionAction && (
+              <button
+                type="button"
+                onClick={() => onOpenElection(election.id, electionAction.screen)}
+                className="h-9 rounded-lg bg-[#0d5ef4] hover:bg-[#0b52d6] px-4 text-xs font-semibold text-white transition-colors cursor-pointer"
+              >
+                {electionAction.label}
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3.5">
@@ -170,28 +207,31 @@ const AllUpdatesTab = ({
           </div>
 
           <div className="divide-y divide-slate-100">
+            {incidents.length === 0 && (
+              <p className="py-6 text-center text-xs text-secondbase-color">
+                No incident reports yet.
+              </p>
+            )}
             {incidents.slice(0, 3).map((item) => (
               <button
-                key={item._id}
+                key={item.id}
                 type="button"
-                onClick={() => onOpenIncident(item._id)}
+                onClick={() => onOpenIncident(item.id)}
                 className="w-full py-3 first:pt-1 last:pb-1 flex items-start justify-between gap-3 text-left hover:bg-slate-50/70 -mx-2 px-2 rounded-lg transition-colors cursor-pointer"
               >
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-xs sm:text-[13px] font-bold text-black truncate">
-                    {item.title}
+                    {item.classification}
                   </p>
-                  <p className="text-[11px] text-black">{item.location}</p>
-                  <p className="text-xs text-black line-clamp-2">
-                    {item.description}
+                  <p className="text-[11px] text-black">
+                    {item.location_details} · {formatReceiptDateTime(item.created_at)}
                   </p>
+                  <p className="text-xs text-black line-clamp-2">{item.details}</p>
                 </div>
-                <Tag
-                  theme={item.status === "Completed" ? "success" : "warning"}
-                  className="shrink-0 rounded-md px-2 py-0.5 text-[10px]"
-                >
-                  {item.status}
-                </Tag>
+                <IncidentStatusTag
+                  status={item.status}
+                  className="px-2 py-0.5 text-[10px]"
+                />
               </button>
             ))}
           </div>
@@ -212,30 +252,35 @@ const AllUpdatesTab = ({
           </div>
 
           <div className="divide-y divide-slate-100">
+            {notices.length === 0 && (
+              <p className="py-6 text-center text-xs text-secondbase-color">
+                No notices yet.
+              </p>
+            )}
             {notices.slice(0, 3).map((notice) => (
               <div
-                key={notice._id}
+                key={notice.id}
                 className="py-3 first:pt-1 last:pb-1 space-y-1.5"
               >
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   <span className="text-black">
-                    {notice.publishedLabel}
+                    {getNoticePublishedLabel(notice)}
                   </span>
-                  {notice.isImportant && (
+                  {notice.is_important && (
                     <span className="font-semibold text-[#eb2222]">
                       Important
                     </span>
                   )}
                 </div>
                 <p className="text-xs sm:text-[13px] font-bold text-black">
-                  {notice.title}
+                  {notice.notice_title}
                 </p>
                 <p className="text-xs text-black line-clamp-2">
-                  {notice.summary}
+                  {notice.description}
                 </p>
                 <button
                   type="button"
-                  onClick={() => onOpenNotice(notice._id)}
+                  onClick={() => onOpenNotice(notice.id)}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[#0d5ef4] hover:text-[#0b52d6] cursor-pointer pt-0.5"
                 >
                   <span>Read Notice</span>
@@ -261,30 +306,36 @@ const AllUpdatesTab = ({
           </div>
 
           <div className="space-y-3">
-            {meetings.map((meeting) => (
+            {meetings.length === 0 && (
+              <p className="py-6 text-center text-xs text-secondbase-color">
+                No meetings scheduled.
+              </p>
+            )}
+            {meetings.slice(0, 3).map((meeting) => (
               <button
-                key={meeting._id}
+                key={meeting.id}
                 type="button"
-                onClick={() => onNavigateTab("meetings")}
+                onClick={() => onOpenMeeting(meeting.id)}
                 className="w-full rounded-xl border border-slate-200/80 hover:border-slate-300 p-3.5 flex items-center gap-3.5 text-left transition-colors cursor-pointer"
               >
                 <div className="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl border border-blue-100 bg-blue-50/70">
                   <span className="text-[9px] font-bold uppercase text-[#0d5ef4]">
-                    {meeting.monthLabel}
+                    {dayjs(meeting.meeting_date).format("MMM")}
                   </span>
                   <span className="text-sm font-bold text-[#0b172a] leading-tight">
-                    {meeting.dayNumber}
+                    {dayjs(meeting.meeting_date).format("D")}
                   </span>
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold text-[#00a86b]">
-                    {meeting.rsvpStatusLabel}
+                    {getMeetingRsvpLabel(meeting)}
                   </p>
                   <p className="text-xs sm:text-[13px] font-bold text-black truncate">
-                    {meeting.title}
+                    {meeting.meeting_title}
                   </p>
                   <p className="text-[11px] text-black truncate">
-                    {meeting.venueShort}
+                    {meeting.meeting_classification}
+                    {meeting.location ? ` · ${meeting.location}` : ""}
                   </p>
                 </div>
               </button>
@@ -298,37 +349,23 @@ const AllUpdatesTab = ({
               Official Estate Bylaws
             </h3>
             <span className="text-[11px] text-black">
-              {bylaws.length} Documents
+              {bylawsCount} Documents
             </span>
           </div>
 
           <div className="space-y-2.5">
-            {bylaws.map((doc) => (
-              <div
-                key={doc._id}
-                className="rounded-xl border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#0d5ef4]">
-                    <FileText className="size-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-black truncate">
-                      {doc.fileName}
-                    </p>
-                    <p className="text-[11px] text-black">{doc.fileSize}</p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => toast.info(`Downloading ${doc.fileName}...`)}
-                  aria-label={`Download ${doc.fileName}`}
-                  className="text-black hover:text-black transition-colors cursor-pointer p-1"
-                >
-                  <Download className="size-4" />
-                </button>
-              </div>
+            {bylaws.length === 0 && (
+              <p className="py-6 text-center text-xs text-secondbase-color">
+                No documents published yet.
+              </p>
+            )}
+            {bylaws.slice(0, 4).map((doc) => (
+              <DocumentTile
+                key={doc.id}
+                name={doc.document_title}
+                meta={`${getAttachmentName(doc.attachment).split(".").pop()?.toUpperCase() ?? "FILE"} · Published ${dayjs(doc.created_at).format("D MMM YYYY")}`}
+                url={doc.attachment}
+              />
             ))}
           </div>
         </section>

@@ -40,3 +40,15 @@ export const formetTime = (date: string | Date | undefined): string => {
 
   return messageDate.format("HH:mm"); // 24-hour format
 };
+
+export const formatClockTime = (time: string): string =>
+  dayjs(`2000-01-01T${time}`).format("h:mm A");
+
+export const formatTimeRange = (
+  start?: string | null,
+  end?: string | null
+): string => {
+  if (start && end) return `${formatClockTime(start)} – ${formatClockTime(end)}`;
+  if (start) return formatClockTime(start);
+  return "";
+};

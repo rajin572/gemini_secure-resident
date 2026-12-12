@@ -24,7 +24,7 @@ Paths are relative to `VITE_PUBLIC_SERVER_URL` (`.../api`), with Bearer auth. Bo
 | Hook | File | Method & URL | Body / params | Response used |
 |---|---|---|---|---|
 | `useGetRecentActivitiesQuery` | `redux/features/home/homeApi.ts` | `GET /v1/recent-activities` | `per_page=10` | `data.data[]` → `category`, `title`, `subtitle`, `reference_id`, `created_at` |
-| `useTriggerPanicAlertMutation` | `redux/features/panicAlert/panicAlertApi.ts` | `POST /v1/panic-alerts/trigger` | `latitude`, `longitude` (left out if no location is available) | `data.alert` (`id`, `lot_number`, `latitude`, `longitude`, `is_audio_streaming`, `is_audio_muted`). `data.agora` is typed but not used yet |
+| `useTriggerPanicAlertMutation` | `redux/features/panicAlert/panicAlertApi.ts` | `POST /v1/panic-alerts/trigger` | `latitude`, `longitude` (left out if no location is available), `is_audio_streaming=1` (required) | `data.alert` (`id`, `lot_number`, `latitude`, `longitude`, `is_audio_streaming`, `is_audio_muted`). `data.agora` is typed but not used yet |
 | `useUpdatePanicTelemetryMutation` | same | `POST /v1/panic-alerts/{id}/telemetry` | `_method=PUT`, `latitude`, `longitude`, `is_audio_muted` (0/1), `is_audio_streaming` (0/1) | the full alert (`responding_officer`, `patrol_unit`, `patrol_phone`, `eta_minutes`, `is_audio_muted`, …) |
 
 Cache tag: `recentActivity`. Trigger invalidates it, so Home's list refetches after an SOS.
@@ -93,7 +93,7 @@ Cache tag: `recentActivity`. Trigger invalidates it, so Home's list refetches af
 
 ## 7. Open items / needed from you or the backend
 
-- [ ] **Trigger body**: confirm the fields of `POST /v1/panic-alerts/trigger`. The screenshot hid the Body tab. Assumed: `latitude`, `longitude`.
+- [ ] **Trigger body**: `is_audio_streaming` is required (backend 422, 2026-12-12). We send `1`, matching the Postman sample response (`true`), even though no audio is streamed yet. Confirm whether `0` is preferred until Agora is added, and whether `latitude`/`longitude` are correct.
 - [ ] **Mute semantics**: should muting also send `is_audio_streaming=0`? It currently keeps the alert's streaming value and only toggles `is_audio_muted`.
 - [ ] **Live audio (Agora)**: ⏸ deferred by the user (2026-12-12). The trigger returns `agora` (app id, channel, token), but no audio is captured or streamed. Mute/Unmute only updates telemetry.
 - [ ] **Cancel SOS** (`PUT` in Postman): details are needed to wire Cancel Alert.
@@ -109,3 +109,4 @@ Cache tag: `recentActivity`. Trigger invalidates it, so Home's list refetches af
 
 - **2026-12-12** — User gave Postman screenshots and sample responses for get recent activities (`GET /v1/recent-activities?per_page=10`), trigger sos (`POST /v1/panic-alerts/trigger`) and update telemetry (`POST /v1/panic-alerts/{id}/telemetry`, form-data `_method=PUT`, `latitude`, `longitude`, `is_audio_muted`, `is_audio_streaming`). Rules: every Panic SOS button uses the same flow. The trigger API is called when the hold/slide reaches 100%. Mute calls update telemetry.
 - **2026-12-12** — User decided: audio streaming (Agora) and related work are out of scope for now and will be done later.
+- **2026-12-12** — Live test: the trigger failed with "The is audio streaming field is required." Added `is_audio_streaming=1` to the trigger body.

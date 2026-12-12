@@ -8,9 +8,10 @@ One file per module. A module's file is created (or updated) as soon as any of i
 | Overview (Home) | [home.md](home.md) | 🔶 Recent Activity + Panic SOS wired, not live-tested |
 | Visitors | [visitors.md](visitors.md) | 🔶 Wired, not live-tested |
 | Dues | — | ⏳ Not started |
-| Community | — | ⏳ Not started |
+| Community | [community.md](community.md) | 🔶 Notices, E-Voting, Incidents, Meetings, Bylaws wired, stub-verified, not live-tested; Amenities skipped (still dummy) |
 | Maintenance | [maintenance.md](maintenance.md) | 🔶 Wired, not live-tested |
 | Profile | [profile.md](profile.md) | 🔶 Wired, not live-tested |
+| Notifications | [notifications.md](notifications.md) | 🔶 Wired, stub-verified, not live-tested |
 
 ## What every module file contains
 

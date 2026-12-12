@@ -76,7 +76,6 @@ The list is a Laravel paginator → `IPaginatedData<IVisitor>`. List items have 
 - [ ] **Status list**: only `expired` appears in the samples. Confirm the full set (assumed `expected`, `on_site`, `departed`, `expired`, `cancelled`).
 - [ ] **Create response**: does it return the new visitor's `id`? If it does, the form opens the new pass. If not, it goes back to the list.
 - [ ] **Which statuses allow cancel / end visit**. The UI currently allows both on `expected` and `on_site`.
-- [ ] **Save Image** and **Share QR Code** buttons are still UI-only (no handler).
 - [ ] **Avatar**: the API returns `avatar` (a default image). The design shows initials, so the avatar is not displayed.
 - [ ] Postman also has **community visitor activities** (GET). It has not been wired, because no details were given.
 
@@ -85,3 +84,4 @@ The list is a Laravel paginator → `IPaginatedData<IVisitor>`. List items have 
 ## 8. Discussion log
 
 - **2026-12-12** — User supplied Postman screenshots for add visitors (form-data: `category` guest/delivery/contractor/taxi_ride/family/service, `full_name`, `visit_date`, `visit_time`, `end_date`, `end_time`, `phone`, `vehicle_license_plate`, `notes_for_guard`), get visitors (`per_page`, `search`, `tab` active/history/upcoming), get visitor details (`/v1/visitors/{id}`), cancel access pass (`POST /v1/visitors/{id}/cancel`) and end visit (`POST /v1/visitors/{id}/end-visit`), with sample list and details responses. Rule: the number under the QR code is `pass_code`.
+- **2026-12-12** — User asked for Save Image and Share QR Code to work → both build a PNG pass card in the browser (`visitorPassImage.ts`: name, visit window, QR from `qr_token`, gate passcode, pass number) from a hidden `QRCodeCanvas`. Save downloads `visitor-pass-<pass_number>.png`; Share uses the Web Share API with the image (falls back to sharing text, then to copying text to the clipboard). No API involved. Not browser-tested yet.

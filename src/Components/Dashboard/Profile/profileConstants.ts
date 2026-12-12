@@ -19,6 +19,7 @@ export const FAMILY_RELATIONS = [
   "Father",
   "Mother",
   "Sibling",
+  "Relative",
   "Other",
 ];
 

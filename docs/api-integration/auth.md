@@ -55,7 +55,7 @@ Response envelope: `{ success, status_code, message, data?, meta? }`. Laravel va
 
 **Pending verification** (rule given by the user) → page calls `/auth/me` on open; **Refresh Status** re-calls it; when `resident.is_verified` is `true` it moves to `/account-activated`. "Last Checked" shows the time of the last successful call. With no token it redirects to `/sign-in`.
 
-**Forgot password** → forgot-password stores the email in cookie `gemini_secure_community_forgetEmail` → OTP page sends verify-otp `action=reset_password`, stores `reset_token` in `gemini_secure_community_resetToken` → Update Password sends reset-password → both cookies cleared → `/sign-in`. OTP / Update pages bounce to `/forgot-password` if their cookie is missing.
+**Forgot password** → forgot-password stores the email in cookie `gemini_secure_resident_forgetEmail` → OTP page sends verify-otp `action=reset_password`, stores `reset_token` in `gemini_secure_resident_resetToken` → Update Password sends reset-password → both cookies cleared → `/sign-in`. OTP / Update pages bounce to `/forgot-password` if their cookie is missing.
 
 **Logout** (`hooks/useLogout.ts`) → POST logout → always clears cookies + RTK cache → `/sign-in`.
 
@@ -115,3 +115,4 @@ Response envelope: `{ success, status_code, message, data?, meta? }`. Laravel va
 - No community API at first → temporarily sent `community_id = 1`; user then supplied `GET /v1/community-list` → Community Name became a dropdown.
 - User asked: fix design issues on every page that gets integrated (without breaking the design); remove "Enter Demo Portal"; use the sidebar logo; Phase as dropdown; Phase options 1–5.
 - User asked for this per-module integration doc as a standing rule.
+- **2026-12-12** — User asked that cookie names use the `gemini_secure_resident_` prefix instead of `gemini_secure_community_`: accessToken, refreshToken, rememberMe, forgetEmail, resetToken, the token-updated event and the sidebar state cookie were renamed. `SocketProvider` now reads `ACCESS_TOKEN_KEY` instead of a hardcoded name. Existing logged-in sessions under the old names are not migrated, so users sign in once more.

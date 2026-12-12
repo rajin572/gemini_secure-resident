@@ -1,27 +1,32 @@
 import { Button } from "@/Components/ui/button";
-import ReuseCard from "@/Components/ui/CustomUi/ReuseCard";
-import { IElectionSummary } from "@/types";
+import { IElectionBallotData } from "@/types";
 import CommunityBackButton from "../shared/CommunityBackButton";
-import CandidateCard from "./CandidateCard";
+import ElectionPositionCard from "./ElectionPositionCard";
+
+export type TBallotSelections = Record<number, number[]>;
 
 interface ElectionBallotViewProps {
-  election: IElectionSummary;
-  selections: Record<string, string>;
-  onSelect: (positionId: string, candidateId: string) => void;
+  ballot: IElectionBallotData;
+  lotLabel: string;
+  selections: TBallotSelections;
+  onToggle: (positionId: number, candidateId: number, max: number) => void;
   onBack: () => void;
   onReview: () => void;
 }
 
 const ElectionBallotView = ({
-  election,
+  ballot,
+  lotLabel,
   selections,
-  onSelect,
+  onToggle,
   onBack,
   onReview,
 }: ElectionBallotViewProps) => {
-  const total = election.positions.length;
-  const selectedCount = election.positions.filter(
-    (position) => selections[position._id]
+  const votable = ballot.ballot_positions.filter(
+    (position) => position.candidates.length > 0
+  );
+  const selectedCount = votable.filter(
+    (position) => selections[position.id]?.length
   ).length;
 
   return (
@@ -29,43 +34,30 @@ const ElectionBallotView = ({
       <div className="flex items-center justify-between gap-3">
         <CommunityBackButton label="Back to Election Details" onClick={onBack} />
         <span className="font-mono text-xs font-bold text-[#155dfc]">
-          {selectedCount} of {total} selected
+          {selectedCount} of {votable.length} selected
         </span>
       </div>
 
       <div className="flex items-center justify-between gap-3 rounded-xl bg-[#101828] px-4 py-3 text-xs text-white">
         <span>1 Vote Per Household Lot · Ballots are anonymous</span>
-        <span className="shrink-0 font-mono font-bold">Lot 125</span>
+        <span className="shrink-0 font-mono font-bold">{lotLabel}</span>
       </div>
 
-      {election.positions.map((position) => (
-        <ReuseCard key={position._id} className="p-5">
-          <h3 className="text-xs font-bold uppercase tracking-wide text-[#155dfc]">
-            {position.title}
-          </h3>
-          <p className="mt-1 text-sm text-black">{position.description}</p>
-
-          <div
-            role="radiogroup"
-            aria-label={position.title}
-            className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2"
-          >
-            {position.candidates.map((candidate) => (
-              <CandidateCard
-                key={candidate._id}
-                candidate={candidate}
-                selected={selections[position._id] === candidate._id}
-                onSelect={(candidateId) => onSelect(position._id, candidateId)}
-              />
-            ))}
-          </div>
-        </ReuseCard>
+      {ballot.ballot_positions.map((position) => (
+        <ElectionPositionCard
+          key={position.id}
+          position={position}
+          picked={selections[position.id]}
+          onToggle={(candidateId) =>
+            onToggle(position.id, candidateId, position.max_selections)
+          }
+        />
       ))}
 
       <Button
         type="button"
         onClick={onReview}
-        disabled={selectedCount < total}
+        disabled={votable.length === 0 || selectedCount < votable.length}
         className="h-11 w-full rounded-md bg-[#155dfc] text-sm font-semibold text-white hover:bg-[#0f4fe0]"
       >
         Review Household Ballot

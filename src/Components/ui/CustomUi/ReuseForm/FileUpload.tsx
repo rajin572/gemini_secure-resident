@@ -2,6 +2,7 @@ import { ReactNode, useRef } from "react";
 import { Upload, File } from "lucide-react";
 import { ImagePreview } from "../ReuseImagePreview";
 import { MdDelete } from "react-icons/md";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export interface FileWithPreview {
@@ -64,9 +65,12 @@ export const FileUpload = ({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    // A single-file field swaps the current file instead of rejecting the new pick.
+    const isReplacing = maxFiles === 1 && files.length === 1;
 
-    if (value.length + files.length > maxFiles) {
-      alert(`Maximum ${maxFiles} files allowed`);
+    if (!isReplacing && value.length + files.length > maxFiles) {
+      toast.error(`Maximum ${maxFiles} files allowed`);
+      if (inputRef.current) inputRef.current.value = "";
       return;
     }
 
@@ -75,7 +79,12 @@ export const FileUpload = ({
       preview: URL.createObjectURL(file),
     }));
 
-    onChange([...value, ...newFiles]);
+    if (isReplacing) {
+      value.forEach((item) => URL.revokeObjectURL(item.preview));
+      onChange(newFiles);
+    } else {
+      onChange([...value, ...newFiles]);
+    }
 
     if (inputRef.current) {
       inputRef.current.value = "";

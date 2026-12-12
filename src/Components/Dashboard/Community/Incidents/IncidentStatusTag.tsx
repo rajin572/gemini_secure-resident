@@ -1,25 +1,24 @@
 import Tag from "@/Components/ui/CustomUi/ReuseTag";
-import { TIncidentStatus } from "@/types";
 import { cn } from "@/lib/utils";
+import { INCIDENT_STATUS_META, getIncidentStatus } from "./incidentConstants";
 
 interface IncidentStatusTagProps {
-  status: TIncidentStatus;
+  status: string;
+  onDark?: boolean;
   className?: string;
 }
 
-const IncidentStatusTag = ({ status, className }: IncidentStatusTagProps) => {
+const IncidentStatusTag = ({ status, onDark, className }: IncidentStatusTagProps) => {
+  const meta = INCIDENT_STATUS_META[getIncidentStatus(status)];
   return (
     <Tag
-      theme={status === "Completed" ? "success" : "warning"}
       className={cn(
         "shrink-0 rounded-md px-3 py-1 text-xs font-medium",
-        status === "Completed"
-          ? "bg-emerald-50 text-[#009966]"
-          : "bg-amber-50 text-[#c2410c]",
+        onDark ? meta.headerClassName : meta.className,
         className
       )}
     >
-      {status}
+      {meta.label}
     </Tag>
   );
 };

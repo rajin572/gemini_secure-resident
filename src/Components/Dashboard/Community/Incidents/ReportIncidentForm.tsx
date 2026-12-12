@@ -1,7 +1,7 @@
+import { useEffect } from "react";
 import { Camera } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
 import { Button } from "@/Components/ui/button";
 import ReuseCard from "@/Components/ui/CustomUi/ReuseCard";
 import {
@@ -22,47 +22,59 @@ import {
   communityIncidentSchema,
   CommunityIncidentFormValues,
 } from "@/schemas/community";
+import { useGetMeQuery } from "@/redux/features/auth/authApi";
+import { useCreateIncidentMutation } from "@/redux/features/incident/incidentApi";
+import { toFormData } from "@/utils/authCookies";
+import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
 import CommunityBackButton from "../shared/CommunityBackButton";
 import {
   INCIDENT_CLASSIFICATIONS,
   INCIDENT_PRIORITY_OPTIONS,
 } from "./incidentConstants";
-// import { useCreateCommunityIncidentMutation } from "@/redux/features/community/communityApi";
-// import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
 
 interface ReportIncidentFormProps {
   onBack: () => void;
-  onSubmitted: () => void;
+  onSubmitted: (incidentId?: number) => void;
 }
 
 const ReportIncidentForm = ({ onBack, onSubmitted }: ReportIncidentFormProps) => {
+  const { data: meData } = useGetMeQuery();
+  const [createIncident, { isLoading }] = useCreateIncidentMutation();
   const form = useForm<CommunityIncidentFormValues>({
     resolver: zodResolver(communityIncidentSchema),
     defaultValues: {
-      classification: "Suspicious Person",
-      priority: "Low",
+      classification: INCIDENT_CLASSIFICATIONS[0].value,
+      category: "low",
       details: "",
-      exactLocation: "Lot 125, Palm Crescent, Phase 2",
-      evidence: [],
+      location_details: "",
+      attachments: [],
     },
   });
 
-  // TODO: wire to useCreateCommunityIncidentMutation once the endpoint exists.
-  // const [createIncident] = useCreateCommunityIncidentMutation();
+  const resident = meData?.data?.resident;
+  useEffect(() => {
+    if (!resident || form.getValues("location_details")) return;
+    const address = [
+      resident.lot_number && `Lot ${resident.lot_number}`,
+      resident.street,
+      resident.phase,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    form.setValue("location_details", address);
+  }, [resident, form]);
 
-  const handleSubmit = async (_values: CommunityIncidentFormValues) => {
-    // const { evidence = [], ...data } = _values;
-    // const formData = new FormData();
-    // formData.append("data", JSON.stringify(data));
-    // evidence.forEach((item) => formData.append("evidence", item.file));
-    // const res = await tryCatchWrapper(
-    //   createIncident,
-    //   { body: formData },
-    //   { toastLoadingMessage: "Submitting incident report..." }
-    // );
-    // if (!res?.success) return;
-    toast.success("Incident report submitted");
-    onSubmitted();
+  const handleSubmit = async (values: CommunityIncidentFormValues) => {
+    const { attachments, ...data } = values;
+    const formData = toFormData(data);
+    attachments.forEach((item) => formData.append("attachments[]", item.file));
+
+    const res = await tryCatchWrapper(
+      createIncident,
+      { body: formData },
+      { toastLoadingMessage: "Submitting incident report..." }
+    );
+    if (res?.success) onSubmitted(res.data?.id);
   };
 
   return (
@@ -91,14 +103,18 @@ const ReportIncidentForm = ({ onBack, onSubmitted }: ReportIncidentFormProps) =>
 
             <PillRadioField
               control={form.control}
-              name="priority"
+              name="category"
               label="Request Priority"
               labelClassName={lightLabelClass}
               options={INCIDENT_PRIORITY_OPTIONS}
               activeClassName="border-[#e7000b] bg-[#e7000b] text-white"
             />
 
-            <DictateButton label="Dictate Incident Details (Jamaican Speech-to-Text)" />
+            <DictateButton
+              control={form.control}
+              name="details"
+              label="Dictate Incident Details (Jamaican Speech-to-Text)"
+            />
 
             <FormTextarea
               control={form.control}
@@ -112,7 +128,7 @@ const ReportIncidentForm = ({ onBack, onSubmitted }: ReportIncidentFormProps) =>
 
             <FormInput
               control={form.control}
-              name="exactLocation"
+              name="location_details"
               label="Exact Location"
               labelClassName={lightLabelClass}
               placeholder="e.g., Lot 125, Palm Crescent, Phase 2"
@@ -121,7 +137,7 @@ const ReportIncidentForm = ({ onBack, onSubmitted }: ReportIncidentFormProps) =>
 
             <FormUpload
               control={form.control}
-              name="evidence"
+              name="attachments"
               label="Photo / Video Evidence"
               labelClassName={lightLabelClass}
               tone="light"
@@ -135,6 +151,7 @@ const ReportIncidentForm = ({ onBack, onSubmitted }: ReportIncidentFormProps) =>
 
             <Button
               type="submit"
+              disabled={isLoading}
               className="h-11 w-full rounded-md bg-[#e7000b] text-sm font-semibold text-white hover:bg-[#c10007]"
             >
               Submit Official Incident Report

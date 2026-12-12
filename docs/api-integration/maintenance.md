@@ -22,7 +22,7 @@ Paths are relative to `VITE_PUBLIC_SERVER_URL` (`.../api`), Bearer auth, request
 | Hook | Method & URL | Body / params | Response used |
 |---|---|---|---|
 | `useGetMaintenanceRequestsQuery` | `GET /v1/maintenance-requests` | `page`, `per_page` (10), `status` (`in_progress` \| `completed`, left out for "All"), `search` (left out when empty) | `data.counts.{pending, in_progress, completed}`, `data.requests.data[]`, `data.requests.total` |
-| `useGetMaintenanceDetailsQuery` | `GET /v1/maintenance-requests/{id}` | — | `ticket_number`, `category`, `issue_title`, `location_details`, `status`, `description`, `logs[].{title, subtitle, occurred_at}` |
+| `useGetMaintenanceDetailsQuery` | `GET /v1/maintenance-requests/{id}` | — | `ticket_number`, `category`, `issue_title`, `location_details`, `status`, `description`, `logs[].{title, subtitle, occurred_at}`, `vendor.phone` |
 | `useCreateMaintenanceRequestMutation` | `POST /v1/maintenance-requests` | `category`, `issue_title`, `description`, `priority` (`low` \| `medium` \| `high` \| `critical`), `location_details`, `attachments[]` (files, optional, up to 5) | `success`; `data.id` if returned |
 
 The list is a Laravel paginator → `IPaginatedData<IMaintenanceRequest>`. List items have the same fields as the details response except `logs`.
@@ -67,10 +67,9 @@ The list is a Laravel paginator → `IPaginatedData<IMaintenanceRequest>`. List 
 ## 7. Open items / needed from you or the backend
 
 - [ ] **Live check** of all three flows (see §6).
-- [ ] **Mark Completed** button: Postman has "completed maintenance request" (POST) but no details were given. The button currently shows an info toast. Send the URL, method and body to wire it.
 - [ ] **Create response**: does it return the new request's `id`? If it does, the form opens the new ticket. If not, it goes back to the list.
 - [ ] **Categories** are a fixed list (`MAINTENANCE_CATEGORIES`). Confirm the backend accepts them, or provide a category API.
-- [ ] **Call Management** phone (`MANAGEMENT_PHONE`) and **Dictate** button are static / UI-only.
+- [ ] **Dictate** button is UI-only.
 - [ ] Topbar community "Phoenix Park Village 1" is still hard-coded app-wide (not part of this module).
 
 ---
@@ -80,3 +79,7 @@ The list is a Laravel paginator → `IPaginatedData<IMaintenanceRequest>`. List 
 - **2026-12-12** — User supplied Postman screenshots for add maintenance request (form-data: `category`, `issue_title`, `description`, `priority` low/medium/high/critical, `location_details`, `attachments[]`), get all maintenance requests (`per_page`, `status` in_progress/completed/requires_action/pending, `search`), and get maintenance request details (`/v1/maintenance-requests/{id}`), with sample responses for the list (empty and with one item) and details.
 - User request: remove **Requires Action** (stat card and tab) from the Maintenance list.
 - User request: every page that has attachments must open them in a modal inside the website → shared `Components/ui/CustomUi/AttachmentViewer/` (also used for vehicle images in Profile).
+- **2026-12-12** — User reported the mic (dictate) button did nothing → `DictateButton` now uses the browser Web Speech API (`hooks/useSpeechToText.ts`, tries `en-JM`, falls back to `en-US`); final phrases are appended to the description field. Works in Chrome/Edge/Safari, not Firefox; needs mic permission and HTTPS/localhost. Also used by Community → Report Incident (`details`).
+- **2026-12-12** — User rule: residents do not complete tickets, management does → the "Mark Completed" button on the ticket detail was replaced by a non-clickable status badge (`MaintenanceStatusTag`) that follows `ticket.status`. The "completed maintenance request" endpoint is not needed in the resident app.
+- User rule: **Call Management** shows only when the ticket has a vendor (`vendor_id` or `vendor` set); hidden otherwise.
+- User sample with a vendor: `vendor: { id, company_name, contact_person, phone }`. User rule: **Call Management dials `vendor.phone` only** (no static fallback); the button is hidden when there is no vendor or no phone. `MANAGEMENT_PHONE` removed.

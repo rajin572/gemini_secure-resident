@@ -101,7 +101,7 @@ const PanicAlertModal = () => {
     const coords = await getCoordinates();
     const res = await tryCatchWrapper(
       triggerPanicAlert,
-      { body: toFormData({ ...coords }) },
+      { body: toFormData({ ...coords, is_audio_streaming: 1 }) },
       { toastLoadingMessage: "Broadcasting Panic Alert..." }
     );
 

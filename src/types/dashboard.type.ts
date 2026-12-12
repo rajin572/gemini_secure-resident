@@ -99,39 +99,6 @@ export interface IGetOperationalAlertsResponse {
   };
 }
 
-export type TNotificationCategory =
-  | "SECURITY"
-  | "VISITOR"
-  | "AMENITY"
-  | "NOTICE"
-  | "DUES";
-
-export type TNotificationFilter =
-  | "ALL"
-  | "UNREAD"
-  | "NOTICE"
-  | "VISITOR"
-  | "AMENITY";
-
-export interface IResidentNotification {
-  _id: string;
-  category: TNotificationCategory;
-  title: string;
-  description: string;
-  timestampLabel: string;
-  isUnread: boolean;
-}
-
-export interface IGetResidentNotificationsResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: {
-    unreadCount: number;
-    notifications: IResidentNotification[];
-  };
-}
-
 export interface IHomeNotice {
   _id: string;
   title: string;

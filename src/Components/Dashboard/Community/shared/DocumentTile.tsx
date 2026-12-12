@@ -1,14 +1,21 @@
-import { Download, FileText } from "lucide-react";
+import { useState } from "react";
+import { Download, Eye, FileText } from "lucide-react";
 import { toast } from "sonner";
+import AttachmentViewerModal from "@/Components/ui/CustomUi/AttachmentViewer/AttachmentViewerModal";
 
 interface DocumentTileProps {
   name: string;
   meta: string;
+  url?: string;
 }
 
-const DocumentTile = ({ name, meta }: DocumentTileProps) => {
-  // TODO: wire to the document download URL once the endpoint exists.
-  const handleDownload = () => toast.info(`Downloading ${name}...`);
+const DocumentTile = ({ name, meta, url }: DocumentTileProps) => {
+  const [viewerOpen, setViewerOpen] = useState(false);
+
+  // TODO: Meetings documents still have no URL; remove the toast once they do.
+  const handleOpen = () =>
+    url ? setViewerOpen(true) : toast.info(`Downloading ${name}...`);
+  const Icon = url ? Eye : Download;
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
@@ -21,12 +28,19 @@ const DocumentTile = ({ name, meta }: DocumentTileProps) => {
       </div>
       <button
         type="button"
-        onClick={handleDownload}
-        aria-label={`Download ${name}`}
+        onClick={handleOpen}
+        aria-label={`${url ? "View" : "Download"} ${name}`}
         className="shrink-0 cursor-pointer p-1 text-black transition-colors hover:text-[#155dfc]"
       >
-        <Download className="size-4" />
+        <Icon className="size-4" />
       </button>
+      {url && (
+        <AttachmentViewerModal
+          open={viewerOpen}
+          onOpenChange={setViewerOpen}
+          files={[url]}
+        />
+      )}
     </div>
   );
 };

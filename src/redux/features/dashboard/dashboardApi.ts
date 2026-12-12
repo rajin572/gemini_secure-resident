@@ -2,7 +2,6 @@ import {
   IGetDashboardOverviewResponse,
   IGetOperationalAlertsResponse,
   IGetResidentHomeOverviewResponse,
-  IGetResidentNotificationsResponse,
   IReportIncidentRequest,
 } from "@/types";
 import { baseApi } from "../../api/baseApi";
@@ -37,40 +36,6 @@ const dashboardApi = baseApi.injectEndpoints({
       providesTags: [tagTypes.dashboard],
     }),
 
-    getResidentNotifications: builder.query<
-      IGetResidentNotificationsResponse,
-      { category?: string } | void
-    >({
-      query: (params) => ({
-        url: "/resident/notifications",
-        method: "GET",
-        params: params ?? undefined,
-      }),
-      providesTags: [tagTypes.dashboard],
-    }),
-
-    markAllNotificationsRead: builder.mutation<
-      { success: boolean; message: string },
-      void
-    >({
-      query: () => ({
-        url: "/resident/notifications/mark-all-read",
-        method: "PATCH",
-      }),
-      invalidatesTags: [tagTypes.dashboard],
-    }),
-
-    markNotificationRead: builder.mutation<
-      { success: boolean; message: string },
-      { params: { id: string } }
-    >({
-      query: (req) => ({
-        url: `/resident/notifications/${req.params.id}/read`,
-        method: "PATCH",
-      }),
-      invalidatesTags: [tagTypes.dashboard],
-    }),
-
     reportIncident: builder.mutation<
       { success: boolean; message: string },
       { body: IReportIncidentRequest }
@@ -89,9 +54,6 @@ export const {
   useGetDashboardOverviewQuery,
   useGetOperationalAlertsQuery,
   useGetResidentHomeOverviewQuery,
-  useGetResidentNotificationsQuery,
-  useMarkAllNotificationsReadMutation,
-  useMarkNotificationReadMutation,
   useReportIncidentMutation,
 } = dashboardApi;
 

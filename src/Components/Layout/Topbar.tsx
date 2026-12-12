@@ -4,8 +4,8 @@ import { useLocation } from "react-router-dom";
 import { SidebarTrigger } from "../ui/sidebar";
 import { usePanicAlert } from "@/context/PanicAlertContext";
 import NotificationsSheet from "./Notifications/NotificationsSheet";
-import { DUMMY_RESIDENT_NOTIFICATIONS } from "./Notifications/notificationsDummyData";
 import { useGetMaintenanceDetailsQuery } from "@/redux/features/maintenance/maintenanceApi";
+import { useGetUnreadNotificationCountQuery } from "@/redux/features/notification/notificationApi";
 import { getBreadcrumb } from "./breadcrumbs";
 
 const Topbar = () => {
@@ -22,9 +22,12 @@ const Topbar = () => {
   const { parent } = breadcrumb;
   const child = maintenanceData?.data?.ticket_number ?? breadcrumb.child;
 
-  const unreadCount = DUMMY_RESIDENT_NOTIFICATIONS.filter(
-    (item) => item.isUnread
-  ).length;
+  const { data: unreadCountData } = useGetUnreadNotificationCountQuery(
+    undefined,
+    { pollingInterval: 60_000 }
+  );
+  const unreadCount = unreadCountData?.data?.unread_count ?? 0;
+  const hasUnread = unreadCount !== 0 && unreadCount !== "0";
 
   return (
     <>
@@ -56,8 +59,8 @@ const Topbar = () => {
             className="relative flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-black hover:bg-slate-50 transition-colors cursor-pointer"
           >
             <Bell className="size-4" />
-            {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-[#ef4444] text-[10px] font-bold text-white shadow-xs">
+            {hasUnread && (
+              <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#ef4444] text-[10px] font-bold text-white shadow-xs">
                 {unreadCount}
               </span>
             )}

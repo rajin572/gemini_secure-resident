@@ -39,9 +39,11 @@ const CommunityHubHeader = ({
           </div>
         </div>
 
-        <span className="rounded-lg bg-white px-3.5 py-1.5 text-xs font-bold text-black shadow-2xs">
-          {summary.lotLabel}
-        </span>
+        {summary.lotLabel && (
+          <span className="rounded-lg bg-white px-3.5 py-1.5 text-xs font-bold text-black shadow-2xs">
+            {summary.lotLabel}
+          </span>
+        )}
       </div>
 
       <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">

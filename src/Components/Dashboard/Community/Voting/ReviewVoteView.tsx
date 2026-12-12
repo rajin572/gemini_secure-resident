@@ -1,28 +1,40 @@
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/Components/ui/button";
 import ReuseCard from "@/Components/ui/CustomUi/ReuseCard";
-import { IElectionSummary } from "@/types";
+import { IElectionBallotData } from "@/types";
+import { TBallotSelections } from "./ElectionBallotView";
+import { formatElectionDate } from "./electionUtils";
 
 interface ReviewVoteViewProps {
-  election: IElectionSummary;
-  selections: Record<string, string>;
+  ballot: IElectionBallotData;
+  selections: TBallotSelections;
+  lotLabel: string;
+  communityName?: string;
+  isSubmitting: boolean;
   onEdit: () => void;
   onConfirm: () => void;
 }
 
 const ReviewVoteView = ({
-  election,
+  ballot,
   selections,
+  lotLabel,
+  communityName,
+  isSubmitting,
   onEdit,
   onConfirm,
 }: ReviewVoteViewProps) => {
-  const choices = election.positions.map((position) => ({
-    positionId: position._id,
-    positionName: position.title.replace("POSITION: ", "").toLowerCase(),
-    candidateName:
-      position.candidates.find((c) => c._id === selections[position._id])
-        ?.name ?? "",
-  }));
+  const { election } = ballot;
+  const choices = ballot.ballot_positions
+    .filter((position) => selections[position.id]?.length)
+    .map((position) => ({
+      positionId: position.id,
+      positionName: position.title,
+      candidateNames: position.candidates
+        .filter((candidate) => selections[position.id].includes(candidate.id))
+        .map((candidate) => candidate.name)
+        .join(", "),
+    }));
 
   return (
     <ReuseCard className="max-w-4xl p-5 sm:p-8">
@@ -35,9 +47,11 @@ const ReviewVoteView = ({
       </p>
 
       <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-        <p className="text-sm font-semibold text-black">{election.subtitle}</p>
+        <p className="text-sm font-semibold text-black">{election.title}</p>
         <p className="text-sm text-black">
-          Phoenix Park Village 1 · Voting Ends: 27 Oct 2026, 11:59 PM
+          {[communityName, `Voting Ends: ${formatElectionDate(election.voting_ends_at)}`]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       </div>
 
@@ -65,7 +79,7 @@ const ReviewVoteView = ({
                 Position: {choice.positionName}
               </p>
               <p className="text-sm font-semibold text-black">
-                {choice.candidateName}
+                {choice.candidateNames}
               </p>
             </div>
             <CheckCircle2 className="size-5 shrink-0 text-[#009966]" />
@@ -74,13 +88,14 @@ const ReviewVoteView = ({
       </div>
 
       <div className="mt-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-[#1c398e]">
-        Household Vote Confirmation: You are the designated voter for Lot 125.
-        This will record one official vote for your household.
+        Household Vote Confirmation: You are the designated voter for{" "}
+        {lotLabel}. This will record one official vote for your household.
       </div>
 
       <Button
         type="button"
         onClick={onConfirm}
+        disabled={isSubmitting}
         className="mt-5 h-11 w-full rounded-md bg-[#155dfc] text-sm font-semibold text-white hover:bg-[#0f4fe0]"
       >
         Confirm Vote
