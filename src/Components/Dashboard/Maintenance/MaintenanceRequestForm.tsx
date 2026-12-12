@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Camera } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,46 +27,59 @@ import {
   maintenanceRequestSchema,
   MaintenanceRequestFormValues,
 } from "@/schemas/maintenanceRequest";
+import { useGetMeQuery } from "@/redux/features/auth/authApi";
+import { useCreateMaintenanceRequestMutation } from "@/redux/features/maintenance/maintenanceApi";
+import { toFormData } from "@/utils/authCookies";
+import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
 import DictateButton from "./DictateButton";
 import {
   MAINTENANCE_CATEGORIES,
   MAINTENANCE_PRIORITY_OPTIONS,
 } from "./maintenanceConstants";
-import { DUMMY_MAINTENANCE_TICKETS } from "./maintenanceDummyData";
-// import { useCreateMaintenanceTicketMutation } from "@/redux/features/maintenance/maintenanceApi";
-// import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
 
 const MaintenanceRequestForm = () => {
   const navigate = useNavigate();
+  const { data: meData } = useGetMeQuery();
+  const [createRequest, { isLoading }] = useCreateMaintenanceRequestMutation();
+
   const form = useForm<MaintenanceRequestFormValues>({
     resolver: zodResolver(maintenanceRequestSchema),
     defaultValues: {
-      category: "Street Lighting",
-      title: "",
+      category: MAINTENANCE_CATEGORIES[0],
+      issue_title: "",
       description: "",
-      priority: "LOW",
-      location: "Lot 125, Palm Crescent, Phase 2",
+      priority: "low",
+      location_details: "",
       attachments: [],
     },
   });
 
-  // TODO: wire to useCreateMaintenanceTicketMutation once the endpoint exists.
-  // const [createTicket] = useCreateMaintenanceTicketMutation();
+  const resident = meData?.data?.resident;
+  useEffect(() => {
+    if (!resident || form.getValues("location_details")) return;
+    const address = [
+      resident.lot_number && `Lot ${resident.lot_number}`,
+      resident.street,
+      resident.phase,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    form.setValue("location_details", address);
+  }, [resident, form]);
 
-  const handleSubmit = async (_values: MaintenanceRequestFormValues) => {
-    // const { attachments, ...data } = _values;
-    // const formData = new FormData();
-    // formData.append("data", JSON.stringify(data));
-    // attachments.forEach((item) => formData.append("attachments", item.file));
-    // const res = await tryCatchWrapper(
-    //   createTicket,
-    //   { body: formData },
-    //   { toastLoadingMessage: "Submitting ticket..." }
-    // );
-    // if (res?.success) {
-    //   navigate(`/admin/maintenance/${res.data.ticketCode}`);
-    // }
-    navigate(`/admin/maintenance/${DUMMY_MAINTENANCE_TICKETS[0].ticketCode}`);
+  const handleSubmit = async (values: MaintenanceRequestFormValues) => {
+    const { attachments, ...data } = values;
+    const formData = toFormData(data);
+    attachments.forEach((item) => formData.append("attachments[]", item.file));
+
+    const res = await tryCatchWrapper(
+      createRequest,
+      { body: formData },
+      { toastLoadingMessage: "Submitting ticket..." }
+    );
+    if (res?.success) {
+      navigate(res.data?.id ? `/admin/maintenance/${res.data.id}` : "/admin/maintenance");
+    }
   };
 
   return (
@@ -99,7 +113,7 @@ const MaintenanceRequestForm = () => {
 
           <FormInput
             control={form.control}
-            name="title"
+            name="issue_title"
             label="Issue Summary"
             labelClassName={lightLabelClass}
             placeholder="e.g., Streetlight pole #14 bulb not turning on"
@@ -128,7 +142,7 @@ const MaintenanceRequestForm = () => {
 
           <FormInput
             control={form.control}
-            name="location"
+            name="location_details"
             label="Exact Location"
             labelClassName={lightLabelClass}
             placeholder="e.g., Lot 125, Palm Crescent, Phase 2"
@@ -149,7 +163,7 @@ const MaintenanceRequestForm = () => {
             dropzoneClassName="h-[52px] flex-row gap-2 rounded-lg p-0 [&_p]:text-xs"
           />
 
-          <Button type="submit" className={primaryButtonClass}>
+          <Button type="submit" disabled={isLoading} className={primaryButtonClass}>
             Submit Ticket to Estate Office
           </Button>
         </FieldGroup>

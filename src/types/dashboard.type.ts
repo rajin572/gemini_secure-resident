@@ -132,28 +132,6 @@ export interface IGetResidentNotificationsResponse {
   };
 }
 
-export interface IPanicAlertDispatchData {
-  _id: string;
-  etaLabel: string;
-  respondingOfficer: string;
-  assignedUnit: string;
-  coordinates: string;
-  residentLabel: string;
-  audioStreaming: boolean;
-}
-
-export interface IPanicAlertTriggerRequest {
-  lotNumber: string;
-  coordinates?: string;
-}
-
-export interface IPanicAlertResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: IPanicAlertDispatchData;
-}
-
 export interface IHomeNotice {
   _id: string;
   title: string;
@@ -161,16 +139,6 @@ export interface IHomeNotice {
   fullMessage: string;
   postedAt: string;
   postedBy: string;
-}
-
-export interface IHomeRecentActivityItem {
-  _id: string;
-  kind: "VISITOR" | "AMENITY" | "DUES" | "NOTICE";
-  title: string;
-  subtitle: string;
-  dayLabel: string;
-  timeLabel: string;
-  targetRoute: string;
 }
 
 export interface IResidentHomeOverviewData {
@@ -188,7 +156,6 @@ export interface IResidentHomeOverviewData {
     subtitle: string;
   };
   notice: IHomeNotice;
-  recentActivity: IHomeRecentActivityItem[];
 }
 
 export interface IGetResidentHomeOverviewResponse {

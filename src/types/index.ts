@@ -17,3 +17,4 @@ export * from "./dues.type";
 export * from "./community.type";
 export * from "./maintenance.type";
 export * from "./profile.type";
+export * from "./home.type";

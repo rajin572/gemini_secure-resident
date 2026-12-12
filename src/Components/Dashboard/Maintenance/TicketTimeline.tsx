@@ -1,9 +1,9 @@
 import { CircleCheck } from "lucide-react";
-import { IMaintenanceTimelineEvent } from "@/types";
+import { IMaintenanceLog } from "@/types";
 import { formatTimelineTime } from "./maintenanceUtils";
 
 interface TicketTimelineProps {
-  events: IMaintenanceTimelineEvent[];
+  events: IMaintenanceLog[];
 }
 
 const TicketTimeline = ({ events }: TicketTimelineProps) => {
@@ -17,7 +17,7 @@ const TicketTimeline = ({ events }: TicketTimelineProps) => {
         {events.map((event, index) => {
           const isLast = index === events.length - 1;
           return (
-            <li key={event._id} className="relative flex gap-3 pb-5 last:pb-0">
+            <li key={event.id} className="relative flex gap-3 pb-5 last:pb-0">
               {!isLast && (
                 <span
                   aria-hidden
@@ -32,13 +32,12 @@ const TicketTimeline = ({ events }: TicketTimelineProps) => {
                   <p className="text-sm font-medium text-black">
                     {event.title}
                   </p>
-                  <p className="mt-0.5 text-xs text-black">
-                    {event.description}
-                  </p>
-                  <p className="text-[11px] text-black">By: {event.actor}</p>
+                  {event.subtitle && (
+                    <p className="mt-0.5 text-xs text-black">{event.subtitle}</p>
+                  )}
                 </div>
                 <span className="shrink-0 font-mono text-xs text-black">
-                  {formatTimelineTime(event.occurredAt)}
+                  {formatTimelineTime(event.occurred_at)}
                 </span>
               </div>
             </li>

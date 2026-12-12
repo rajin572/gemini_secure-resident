@@ -18,7 +18,7 @@ const VisitorRowActions = ({ visitor }: VisitorRowActionsProps) => {
         size="sm"
         className="h-8 rounded-md border-slate-200 bg-white px-3 text-xs font-medium text-black shadow-none hover:bg-slate-50 hover:text-black"
       >
-        <Link to={`/admin/visitors/${visitor._id}/pass`}>
+        <Link to={`/admin/visitors/${visitor.id}/pass`}>
           <QrCode className="size-3.5 text-black" />
           <span>Pass</span>
         </Link>
@@ -28,7 +28,7 @@ const VisitorRowActions = ({ visitor }: VisitorRowActionsProps) => {
         size="sm"
         className="h-8 rounded-md bg-[#0f172b] px-3 text-xs font-semibold text-white hover:bg-slate-800"
       >
-        <Link to={`/admin/visitors/${visitor._id}/track`}>Track</Link>
+        <Link to={`/admin/visitors/${visitor.id}/track`}>Track</Link>
       </Button>
     </div>
   );

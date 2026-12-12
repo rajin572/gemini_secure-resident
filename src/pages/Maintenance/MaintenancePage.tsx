@@ -3,48 +3,49 @@ import PageWraper from "@/Components/ui/CustomUi/PageWraper";
 import MaintenanceHeroBanner from "@/Components/Dashboard/Maintenance/MaintenanceHeroBanner";
 import MaintenanceStatsGrid from "@/Components/Dashboard/Maintenance/MaintenanceStatsGrid";
 import MaintenanceListCard from "@/Components/Dashboard/Maintenance/MaintenanceListCard";
-import {
-  DUMMY_MAINTENANCE_SUMMARY,
-  DUMMY_MAINTENANCE_TICKETS,
-} from "@/Components/Dashboard/Maintenance/maintenanceDummyData";
-import { MaintenanceTab } from "@/types";
-// import { useGetMaintenanceTicketsQuery } from "@/redux/features/maintenance/maintenanceApi";
-// import { MAINTENANCE_LIST_LIMIT } from "@/Components/Dashboard/Maintenance/maintenanceConstants";
+import { MAINTENANCE_LIST_LIMIT } from "@/Components/Dashboard/Maintenance/maintenanceConstants";
+import { useGetMaintenanceRequestsQuery } from "@/redux/features/maintenance/maintenanceApi";
+import { IMaintenanceCounts, MaintenanceTab } from "@/types";
+
+const EMPTY_COUNTS: IMaintenanceCounts = {
+  pending: 0,
+  in_progress: 0,
+  completed: 0,
+  requires_action: 0,
+};
 
 const MaintenancePage = () => {
   const [activeTab, setActiveTab] = useState<MaintenanceTab>("all");
   const [currentPage, setCurrentPage] = useState(1);
-  // TODO: change to `const [search, setSearch]` when wiring useGetMaintenanceTicketsQuery.
-  const [, setSearch] = useState("");
+  const [search, setSearch] = useState("");
 
-  // TODO: wire to useGetMaintenanceTicketsQuery once the endpoint exists.
-  // const { data, isFetching } = useGetMaintenanceTicketsQuery(
-  //   {
-  //     page: currentPage,
-  //     limit: MAINTENANCE_LIST_LIMIT,
-  //     searchTerm: search.length > 0 ? search : undefined,
-  //     status: activeTab !== "all" ? activeTab : undefined,
-  //   },
-  //   { refetchOnMountOrArgChange: true }
-  // );
-  // const tickets = data?.data?.data ?? [];
-  // const summary = data?.data?.summary ?? { pending: 0, inProgress: 0, completed: 0, requiresAction: 0 };
-  // const total = data?.data?.meta?.total ?? 0;
-  const isFetching = false;
-  const tickets = DUMMY_MAINTENANCE_TICKETS;
-  const summary = DUMMY_MAINTENANCE_SUMMARY;
-  const total = tickets.length;
+  const { data, isFetching } = useGetMaintenanceRequestsQuery(
+    {
+      page: currentPage,
+      per_page: MAINTENANCE_LIST_LIMIT,
+      status: activeTab !== "all" ? activeTab : undefined,
+      search: search.length > 0 ? search : undefined,
+    },
+    { refetchOnMountOrArgChange: true }
+  );
+
+  const requests = data?.data?.requests;
+
+  const handleTabChange = (tab: MaintenanceTab) => {
+    setActiveTab(tab);
+    setCurrentPage(1);
+  };
 
   return (
     <PageWraper className="min-h-0 space-y-5 p-4 sm:p-6 lg:p-8">
       <MaintenanceHeroBanner />
-      <MaintenanceStatsGrid summary={summary} />
+      <MaintenanceStatsGrid counts={data?.data?.counts ?? EMPTY_COUNTS} />
       <MaintenanceListCard
-        tickets={tickets}
-        total={total}
+        tickets={requests?.data ?? []}
+        total={requests?.total ?? 0}
         isFetching={isFetching}
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         onSearch={setSearch}
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}

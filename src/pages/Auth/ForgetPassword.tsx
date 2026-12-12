@@ -18,9 +18,14 @@ import {
   forgetPasswordSchema,
   ForgetPasswordFormValues,
 } from "@/schemas/forgetPassword";
-// import { useForgetPasswordMutation } from "@/redux/features/auth/authApi";
-// import tryCatchWrapper from "@/utils/tryCatchWrapper";
-// import Cookies from "js-cookie";
+import { useForgetPasswordMutation } from "@/redux/features/auth/authApi";
+import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import Cookies from "js-cookie";
+import {
+  FORGET_EMAIL_KEY,
+  RESET_TOKEN_KEY,
+  RESIDENT_ROLE,
+} from "@/utils/authCookies";
 
 const ForgotPassword = () => {
   const form = useForm<ForgetPasswordFormValues>({
@@ -33,38 +38,24 @@ const ForgotPassword = () => {
   const navigate = useNavigate();
   const userExist = useUserData();
 
-  // TODO: wire to useForgetPasswordMutation once the endpoint is connected.
-  // const [forgetPassword] = useForgetPasswordMutation();
+  const [forgetPassword, { isLoading }] = useForgetPasswordMutation();
 
   useEffect(() => {
-    if (userExist?.role === "admin") {
+    if (userExist?.role === RESIDENT_ROLE) {
       navigate("/", { replace: true });
     }
   }, [navigate, userExist]);
 
-  const onFinish = async (_data: ForgetPasswordFormValues) => {
-    // const res = await tryCatchWrapper(
-    //   forgetPassword,
-    //   { body: _data },
-    //   { toastLoadingMessage: "Sending OTP..." }
-    // );
-    // if (res?.statusCode === 200) {
-    //   form.reset();
-    //   Cookies.remove("gemini_secure_community_forgetOtpMatchToken");
-    //   Cookies.set("gemini_secure_community_forgetToken", res.data.forgetToken, {
-    //     path: "/",
-    //     expires: 1,
-    //   });
-    //   Cookies.set(
-    //     "gemini_secure_community_forgetEmail",
-    //     JSON.stringify(_data.email),
-    //     {
-    //       path: "/",
-    //       expires: 1,
-    //     }
-    //   );
-    //   navigate("/forgot-password/otp-verify");
-    // }
+  const onFinish = async (values: ForgetPasswordFormValues) => {
+    const res = await tryCatchWrapper(
+      forgetPassword,
+      { body: { email: values.email } },
+      { toastLoadingMessage: "Sending OTP..." },
+    );
+    if (!res?.success) return;
+
+    Cookies.remove(RESET_TOKEN_KEY, { path: "/" });
+    Cookies.set(FORGET_EMAIL_KEY, values.email, { path: "/", expires: 1 });
     form.reset();
     navigate("/forgot-password/otp-verify");
   };
@@ -95,7 +86,11 @@ const ForgotPassword = () => {
               Cancel
             </Button>
 
-            <Button className={authButtonClassName} type="submit">
+            <Button
+              className={authButtonClassName}
+              type="submit"
+              disabled={isLoading}
+            >
               <span>Get OTP</span>
               <ChevronRight className="size-4" />
             </Button>

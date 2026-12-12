@@ -21,8 +21,8 @@ export const tagTypes = {
   familyMember: "FamilyMember",
   vehicle: "Vehicle",
   emergencyContact: "EmergencyContact",
-  appSettings: "AppSettings",
   helpCenter: "HelpCenter",
+  recentActivity: "RecentActivity",
 };
 
 export const tagTypesList = [
@@ -48,6 +48,6 @@ export const tagTypesList = [
   tagTypes.familyMember,
   tagTypes.vehicle,
   tagTypes.emergencyContact,
-  tagTypes.appSettings,
   tagTypes.helpCenter,
+  tagTypes.recentActivity,
 ];

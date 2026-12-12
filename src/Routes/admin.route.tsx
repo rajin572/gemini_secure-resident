@@ -97,7 +97,7 @@ export const adminDetailRoutes: RouteObject[] = [
   { path: "dues/autopay", element: <AutoPaySettingsPage /> },
   { path: "dues/cards/add", element: <AddCardPage /> },
   { path: "maintenance/new", element: <NewMaintenanceRequestPage /> },
-  { path: "maintenance/:ticketCode", element: <MaintenanceDetailPage /> },
+  { path: "maintenance/:id", element: <MaintenanceDetailPage /> },
   { path: "profile/edit", element: <EditProfilePage /> },
   { path: "profile/household", element: <HouseholdPage /> },
   { path: "profile/household/add", element: <HouseholdMemberFormPage /> },

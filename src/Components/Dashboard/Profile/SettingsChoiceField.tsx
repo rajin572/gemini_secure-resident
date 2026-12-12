@@ -14,7 +14,6 @@ interface SettingsChoiceFieldProps<
   control: Control<TFieldValues>;
   name: TName;
   options: ChoiceOption[];
-  variant: "chips" | "segmented";
 }
 
 const SettingsChoiceField = <
@@ -24,19 +23,13 @@ const SettingsChoiceField = <
   control,
   name,
   options,
-  variant,
 }: SettingsChoiceFieldProps<TFieldValues, TName>) => {
-  const isSegmented = variant === "segmented";
-
   return (
     <FormBase control={control} name={name}>
       {({ value, onChange }) => (
         <div
           role="radiogroup"
-          className={cn(
-            "flex items-center",
-            isSegmented ? "rounded-lg bg-slate-100 p-1" : "gap-2"
-          )}
+          className="flex items-center gap-2"
         >
           {options.map((option) => {
             const isActive = value === option.value;
@@ -48,17 +41,10 @@ const SettingsChoiceField = <
                 aria-checked={isActive}
                 onClick={() => onChange(option.value)}
                 className={cn(
-                  "h-8 cursor-pointer rounded-md px-3 text-xs font-semibold transition-colors",
-                  isSegmented
-                    ? isActive
-                      ? "bg-[#155dfc] px-4 text-white"
-                      : "px-4 text-black hover:text-black"
-                    : cn(
-                        "font-mono",
-                        isActive
-                          ? "bg-[#0f172b] text-white"
-                          : "bg-slate-100 text-black hover:bg-slate-200"
-                      )
+                  "h-8 cursor-pointer rounded-md px-3 font-mono text-xs font-semibold transition-colors",
+                  isActive
+                    ? "bg-[#0f172b] text-white"
+                    : "bg-slate-100 text-black hover:bg-slate-200"
                 )}
               >
                 {option.label}

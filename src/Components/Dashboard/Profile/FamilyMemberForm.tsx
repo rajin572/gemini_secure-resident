@@ -23,14 +23,19 @@ import {
   editFamilyMemberSchema,
   FamilyMemberFormValues,
 } from "@/schemas/profile";
-import { IFamilyMember } from "@/types";
+import { IResidentHouseholdMember } from "@/types";
+import {
+  useCreateHouseholdMutation,
+  useUpdateHouseholdMutation,
+} from "@/redux/features/profile/profileApi";
+import { toFormData } from "@/utils/authCookies";
+import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
 import PhotoUploadField from "./PhotoUploadField";
 import { FAMILY_RELATIONS } from "./profileConstants";
-// import { useCreateFamilyMemberMutation, useUpdateFamilyMemberMutation } from "@/redux/features/profile/profileApi";
-// import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
+import { getUploadedImageUrl, withCurrentOption } from "./profileUtils";
 
 interface FamilyMemberFormProps {
-  member?: IFamilyMember;
+  member?: IResidentHouseholdMember;
 }
 
 const BACK_ROUTE = "/admin/profile/household";
@@ -42,36 +47,51 @@ const FamilyMemberForm = ({ member }: FamilyMemberFormProps) => {
   const form = useForm<FamilyMemberFormValues>({
     resolver: zodResolver(isEdit ? editFamilyMemberSchema : addFamilyMemberSchema),
     defaultValues: {
-      firstName: member?.firstName ?? "",
-      lastName: member?.lastName ?? "",
-      email: member?.email ?? "",
-      phone: member?.phone ?? "",
+      firstName: member?.user.first_name ?? "",
+      lastName: member?.user.last_name ?? "",
+      email: member?.user.email ?? "",
+      phone: member?.user.phone ?? "",
       password: "",
-      relation: member?.relation ?? "Son",
+      relation: member?.household_type ?? "Son",
       photo: [],
     },
   });
 
-  // TODO: wire to useCreateFamilyMemberMutation and useUpdateFamilyMemberMutation once the endpoints exist.
-  // const [createMember] = useCreateFamilyMemberMutation();
-  // const [updateMember] = useUpdateFamilyMemberMutation();
+  const [createMember, { isLoading: isCreating }] = useCreateHouseholdMutation();
+  const [updateMember, { isLoading: isUpdating }] = useUpdateHouseholdMutation();
 
-  const handleSubmit = async (_values: FamilyMemberFormValues) => {
-    // const { photo, password, ...data } = _values;
-    // const formData = new FormData();
-    // formData.append("data", JSON.stringify(password ? { ...data, password } : data));
-    // if (photo[0]) formData.append("image", photo[0].file);
-    // const res = member
-    //   ? await tryCatchWrapper(updateMember, { params: { id: member._id }, body: formData }, { toastLoadingMessage: "Saving member..." })
-    //   : await tryCatchWrapper(createMember, { body: formData }, { toastLoadingMessage: "Saving member..." });
-    // if (res?.success) {
-    //   navigate(BACK_ROUTE);
-    // }
-    navigate(BACK_ROUTE);
+  // The update endpoint does not accept email or password, so both stay create-only.
+  const handleSubmit = async (values: FamilyMemberFormValues) => {
+    const shared = {
+      first_name: values.firstName,
+      last_name: values.lastName,
+      phone: values.phone,
+      household_type: values.relation,
+    };
+    const body = member
+      ? toFormData({ ...shared, _method: "PUT" })
+      : toFormData({ ...shared, email: values.email, password: values.password });
+    const avatar = values.photo[0]?.file;
+    if (avatar) body.append("avatar", avatar);
+
+    const res = member
+      ? await tryCatchWrapper(
+          updateMember,
+          { params: { id: member.id }, body },
+          { toastLoadingMessage: "Saving member..." },
+        )
+      : await tryCatchWrapper(
+          createMember,
+          { body },
+          { toastLoadingMessage: "Saving member..." },
+        );
+    if (res?.success) {
+      navigate(BACK_ROUTE);
+    }
   };
 
   const initialsFrom = member
-    ? `${member.firstName} ${member.lastName}`
+    ? `${member.user.first_name} ${member.user.last_name}`
     : "Household Member";
 
   return (
@@ -92,7 +112,7 @@ const FamilyMemberForm = ({ member }: FamilyMemberFormProps) => {
             name="photo"
             initialsFrom={initialsFrom}
             buttonLabel="Upload Household Photo (JPG/PNG Max 5MB)"
-            imageUrl={member?.avatarUrl}
+            imageUrl={getUploadedImageUrl(member?.user.avatar)}
           />
 
           <div className="grid grid-cols-1 items-start gap-4 min-[480px]:grid-cols-2">
@@ -118,6 +138,7 @@ const FamilyMemberForm = ({ member }: FamilyMemberFormProps) => {
             label="Email Address"
             labelClassName={lightLabelClass}
             inputClassName={lightInputClass}
+            disabled={isEdit}
           />
           <FormInput
             control={form.control}
@@ -127,15 +148,17 @@ const FamilyMemberForm = ({ member }: FamilyMemberFormProps) => {
             labelClassName={lightLabelClass}
             inputClassName={lightInputClass}
           />
-          <FormPassword
-            control={form.control}
-            name="password"
-            label={isEdit ? "New Password (Optional)" : "Password"}
-            labelClassName={lightLabelClass}
-            placeholder="••••••••••"
-            inputClassName="h-[46px]! rounded-md! border-slate-200! bg-white! text-sm! text-black! shadow-none! placeholder:text-slate-400!"
-            toggleButtonClassName="text-black"
-          />
+          {!isEdit && (
+            <FormPassword
+              control={form.control}
+              name="password"
+              label="Password"
+              labelClassName={lightLabelClass}
+              placeholder="••••••••••"
+              inputClassName="h-[46px]! rounded-md! border-slate-200! bg-white! text-sm! text-black! shadow-none! placeholder:text-slate-400!"
+              toggleButtonClassName="text-black"
+            />
+          )}
           <FormSelect
             control={form.control}
             name="relation"
@@ -145,14 +168,20 @@ const FamilyMemberForm = ({ member }: FamilyMemberFormProps) => {
             triggerClassName={lightSelectTriggerClass}
             contentClassName={lightSelectContentClass}
           >
-            {FAMILY_RELATIONS.map((relation) => (
-              <SelectItem key={relation} value={relation}>
-                {relation}
-              </SelectItem>
-            ))}
+            {withCurrentOption(FAMILY_RELATIONS, member?.household_type).map(
+              (relation) => (
+                <SelectItem key={relation} value={relation}>
+                  {relation}
+                </SelectItem>
+              ),
+            )}
           </FormSelect>
 
-          <Button type="submit" className={primaryButtonClass}>
+          <Button
+            type="submit"
+            disabled={isCreating || isUpdating}
+            className={primaryButtonClass}
+          >
             Save Household
           </Button>
         </FieldGroup>

@@ -51,7 +51,7 @@ const ROUTE_BREADCRUMBS: Array<{
   },
   {
     test: (p) => /^\/admin\/maintenance\/[^/]+$/.test(p),
-    crumb: (p) => ({ parent: "Maintenance", child: `#${p.split("/").pop()}` }),
+    crumb: { parent: "Maintenance", child: "Ticket Details" },
   },
   {
     test: (p) => p.startsWith("/admin/maintenance"),

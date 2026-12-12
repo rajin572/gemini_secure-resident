@@ -7,7 +7,9 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
-import { DisplayCurrency, IResidentProfile, PanicHoldSeconds } from "@/types";
+import { IHelpContact, PanicHoldSeconds } from "@/types";
+import { PANIC_HOLD_VALUES } from "@/utils/panicHoldSetting";
+import { pluralize } from "./profileUtils";
 
 export const FAMILY_RELATIONS = [
   "Spouse",
@@ -41,19 +43,44 @@ export const VEHICLE_COLORS = [
   "Green",
 ];
 
-export const PHASE_OPTIONS = ["Phase 1", "Phase 2", "Phase 3", "Phase 4"];
+export const PHASE_OPTIONS = ["Phase 1", "Phase 2", "Phase 3", "Phase 4", "Phase 5"];
 
-export const PANIC_HOLD_OPTIONS: Array<{ value: PanicHoldSeconds; label: string }> = [
-  { value: 1.5, label: "1.5s" },
-  { value: 2.5, label: "2.5s" },
-  { value: 3.5, label: "3.5s" },
-  { value: 5, label: "5s" },
+export const PANIC_HOLD_OPTIONS: Array<{ value: PanicHoldSeconds; label: string }> =
+  PANIC_HOLD_VALUES.map((value) => ({ value, label: `${value}s` }));
+
+export const HELP_CONTACTS: IHelpContact[] = [
+  {
+    id: "help-gate",
+    title: "Main Gate Security Desk",
+    description: "24/7 Gatehouse Intercom & Guard Dispatch",
+    phone: "+18765550101",
+    actionLabel: "Call Now",
+    tone: "primary",
+  },
+  {
+    id: "help-police",
+    title: "Greater Portmore Police Station",
+    description: "Jamaica Constabulary Force (JCF)",
+    phone: "119",
+    actionLabel: "Call 119",
+    tone: "danger",
+  },
+  {
+    id: "help-office",
+    title: "Community Property Office",
+    description: "Mon–Fri 8:30 AM – 4:30 PM",
+    phone: "+18765550102",
+    actionLabel: "Call Now",
+    tone: "dark",
+  },
 ];
 
-export const CURRENCY_OPTIONS: Array<{ value: DisplayCurrency; label: string }> = [
-  { value: "JMD", label: "JMD" },
-  { value: "USD", label: "USD" },
-];
+export interface IQuickActionContext {
+  householdCount: number;
+  vehicleCount: number;
+  emergencyContactCount: number;
+  panicHoldSeconds: PanicHoldSeconds;
+}
 
 export interface IProfileQuickAction {
   key: string;
@@ -61,7 +88,7 @@ export interface IProfileQuickAction {
   route: string;
   icon: LucideIcon;
   iconClassName: string;
-  getSubtitle: (profile: IResidentProfile) => string;
+  getSubtitle: (context: IQuickActionContext) => string;
 }
 
 export const PROFILE_QUICK_ACTIONS: IProfileQuickAction[] = [
@@ -71,7 +98,8 @@ export const PROFILE_QUICK_ACTIONS: IProfileQuickAction[] = [
     route: "/admin/profile/household",
     icon: Users,
     iconClassName: "bg-blue-50 text-blue-600",
-    getSubtitle: (profile) => `${profile.householdCount} registered members`,
+    getSubtitle: ({ householdCount }) =>
+      pluralize(householdCount, "registered member"),
   },
   {
     key: "vehicles",
@@ -79,7 +107,7 @@ export const PROFILE_QUICK_ACTIONS: IProfileQuickAction[] = [
     route: "/admin/profile/vehicles",
     icon: CarFront,
     iconClassName: "bg-indigo-50 text-indigo-600",
-    getSubtitle: (profile) => `${profile.vehicleCount} registered vehicles`,
+    getSubtitle: ({ vehicleCount }) => pluralize(vehicleCount, "registered vehicle"),
   },
   {
     key: "emergency",
@@ -87,7 +115,8 @@ export const PROFILE_QUICK_ACTIONS: IProfileQuickAction[] = [
     route: "/admin/profile/emergency-contacts",
     icon: ShieldAlert,
     iconClassName: "bg-red-50 text-red-600",
-    getSubtitle: (profile) => `${profile.emergencyContactCount} notified contacts`,
+    getSubtitle: ({ emergencyContactCount }) =>
+      pluralize(emergencyContactCount, "notified contact"),
   },
   {
     key: "maintenance",
@@ -103,7 +132,7 @@ export const PROFILE_QUICK_ACTIONS: IProfileQuickAction[] = [
     route: "/admin/profile/settings",
     icon: Settings,
     iconClassName: "bg-slate-100 text-black",
-    getSubtitle: () => "Currency: JMD · Face ID",
+    getSubtitle: ({ panicHoldSeconds }) => `Panic hold: ${panicHoldSeconds}s`,
   },
   {
     key: "help",

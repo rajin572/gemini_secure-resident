@@ -2,12 +2,12 @@ import * as z from "zod";
 import { optionalText, requiredText } from "./common";
 
 export const VISITOR_CATEGORY_VALUES = [
-  "GUEST",
-  "DELIVERY",
-  "CONTRACTOR",
-  "TAXI",
-  "FAMILY",
-  "SERVICE",
+  "guest",
+  "delivery",
+  "contractor",
+  "taxi_ride",
+  "family",
+  "service",
 ] as const;
 
 export const addVisitorSchema = z

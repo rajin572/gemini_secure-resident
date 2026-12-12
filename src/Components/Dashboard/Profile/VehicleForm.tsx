@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/Components/ui/button";
+import AttachmentThumbnails from "@/Components/ui/CustomUi/AttachmentViewer/AttachmentThumbnails";
 import ReuseCard from "@/Components/ui/CustomUi/ReuseCard";
 import {
   FormInput,
@@ -20,13 +21,19 @@ import {
   primaryButtonClass,
 } from "@/Components/Dashboard/shared/formStyles";
 import { vehicleSchema, VehicleFormValues } from "@/schemas/profile";
-import { IResidentVehicle } from "@/types";
+import { IVehicle } from "@/types";
+import {
+  useCreateVehicleMutation,
+  useUpdateVehicleMutation,
+} from "@/redux/features/profile/profileApi";
+import { toFormData } from "@/utils/authCookies";
+import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
 import { VEHICLE_COLORS, VEHICLE_TYPES } from "./profileConstants";
-// import { useCreateVehicleMutation, useUpdateVehicleMutation } from "@/redux/features/profile/profileApi";
-// import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
+import { getUploadedImageUrl } from "./profileUtils";
+import { withCurrentOption } from "./profileUtils";
 
 interface VehicleFormProps {
-  vehicle?: IResidentVehicle;
+  vehicle?: IVehicle;
 }
 
 const BACK_ROUTE = "/admin/profile/vehicles";
@@ -36,30 +43,45 @@ const VehicleForm = ({ vehicle }: VehicleFormProps) => {
   const form = useForm<VehicleFormValues>({
     resolver: zodResolver(vehicleSchema),
     defaultValues: {
-      vehicleType: vehicle?.vehicleType ?? "SUV",
-      licensePlate: vehicle?.licensePlate ?? "",
-      model: vehicle?.model ?? "",
+      vehicleType: vehicle?.vehicle_type ?? "SUV",
+      licensePlate: vehicle?.license_plate ?? "",
+      model: vehicle?.make_and_model ?? "",
       color: vehicle?.color ?? "Silver",
       image: [],
     },
   });
 
-  // TODO: wire to useCreateVehicleMutation and useUpdateVehicleMutation once the endpoints exist.
-  // const [createVehicle] = useCreateVehicleMutation();
-  // const [updateVehicle] = useUpdateVehicleMutation();
+  const savedImageUrl = getUploadedImageUrl(vehicle?.attachment);
+  const newImageCount = form.watch("image").length;
 
-  const handleSubmit = async (_values: VehicleFormValues) => {
-    // const { image, ...data } = _values;
-    // const formData = new FormData();
-    // formData.append("data", JSON.stringify(data));
-    // if (image[0]) formData.append("image", image[0].file);
-    // const res = vehicle
-    //   ? await tryCatchWrapper(updateVehicle, { params: { id: vehicle._id }, body: formData }, { toastLoadingMessage: "Saving vehicle..." })
-    //   : await tryCatchWrapper(createVehicle, { body: formData }, { toastLoadingMessage: "Saving vehicle..." });
-    // if (res?.success) {
-    //   navigate(BACK_ROUTE);
-    // }
-    navigate(BACK_ROUTE);
+  const [createVehicle, { isLoading: isCreating }] = useCreateVehicleMutation();
+  const [updateVehicle, { isLoading: isUpdating }] = useUpdateVehicleMutation();
+
+  const handleSubmit = async (values: VehicleFormValues) => {
+    const body = toFormData({
+      license_plate: values.licensePlate,
+      make_and_model: values.model,
+      color: values.color,
+      vehicle_type: values.vehicleType,
+      _method: vehicle ? "PUT" : undefined,
+    });
+    const attachment = values.image[0]?.file;
+    if (attachment) body.append("attachment", attachment);
+
+    const res = vehicle
+      ? await tryCatchWrapper(
+          updateVehicle,
+          { params: { id: vehicle.id }, body },
+          { toastLoadingMessage: "Saving vehicle..." },
+        )
+      : await tryCatchWrapper(
+          createVehicle,
+          { body },
+          { toastLoadingMessage: "Saving vehicle..." },
+        );
+    if (res?.success) {
+      navigate(BACK_ROUTE);
+    }
   };
 
   return (
@@ -84,7 +106,7 @@ const VehicleForm = ({ vehicle }: VehicleFormProps) => {
             triggerClassName={lightSelectTriggerClass}
             contentClassName={lightSelectContentClass}
           >
-            {VEHICLE_TYPES.map((type) => (
+            {withCurrentOption(VEHICLE_TYPES, vehicle?.vehicle_type).map((type) => (
               <SelectItem key={type} value={type}>
                 {type}
               </SelectItem>
@@ -115,7 +137,7 @@ const VehicleForm = ({ vehicle }: VehicleFormProps) => {
             triggerClassName={lightSelectTriggerClass}
             contentClassName={lightSelectContentClass}
           >
-            {VEHICLE_COLORS.map((color) => (
+            {withCurrentOption(VEHICLE_COLORS, vehicle?.color).map((color) => (
               <SelectItem key={color} value={color}>
                 {color}
               </SelectItem>
@@ -133,8 +155,20 @@ const VehicleForm = ({ vehicle }: VehicleFormProps) => {
             icon={<Camera className="size-4 text-[#155dfc]" />}
             dropzoneClassName="h-[52px] flex-row gap-2 rounded-lg p-0 [&_p]:text-xs"
           />
+          {savedImageUrl && newImageCount === 0 && (
+            <div className="-mt-1 flex items-center gap-3">
+              <AttachmentThumbnails files={[savedImageUrl]} thumbClassName="size-14" />
+              <p className="text-xs text-slate-500">
+                Current image — tap to view. Attach a new one to replace it.
+              </p>
+            </div>
+          )}
 
-          <Button type="submit" className={primaryButtonClass}>
+          <Button
+            type="submit"
+            disabled={isCreating || isUpdating}
+            className={primaryButtonClass}
+          >
             Save Vehicle
           </Button>
         </FieldGroup>

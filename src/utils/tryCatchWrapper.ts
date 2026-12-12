@@ -113,7 +113,12 @@ const tryCatchWrapper = async (
     }
 
     setLoading?.(false);
-    return { success: false, message: displayError };
+    return {
+      success: false,
+      message: displayError,
+      status_code: error?.data?.status_code ?? error?.status,
+      meta: error?.data?.meta,
+    };
   }
 };
 

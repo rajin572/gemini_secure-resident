@@ -1,30 +1,30 @@
-import { useState } from "react";
+import { useEffect } from "react";
 import { Clock, RefreshCw } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
+import dayjs from "dayjs";
 import { Button } from "@/Components/ui/button";
 import { authButtonClassName } from "@/Components/Shared/AuthLayout";
-// import { useLazyGetActivationStatusQuery } from "@/redux/features/auth/authApi";
+import { useGetMeQuery } from "@/redux/features/auth/authApi";
+import useUserData from "@/hooks/useUserData";
+import { cn } from "@/lib/utils";
 
-interface PendingVerificationViewProps {
-  email?: string;
-}
-
-const PendingVerificationView = ({ email: _email }: PendingVerificationViewProps) => {
+const PendingVerificationView = () => {
   const router = useNavigate();
-  const [lastChecked, setLastChecked] = useState("Just Now");
+  const user = useUserData();
+  const { data, isFetching, fulfilledTimeStamp, refetch } = useGetMeQuery(
+    undefined,
+    { skip: !user, refetchOnMountOrArgChange: true }
+  );
 
-  // TODO: wire to useLazyGetActivationStatusQuery once the endpoint exists.
-  // const [fetchActivationStatus, { isFetching }] = useLazyGetActivationStatusQuery();
+  const isVerified = Boolean(data?.data?.resident?.is_verified);
 
-  const handleRefreshStatus = async () => {
-    // const res = await fetchActivationStatus({ email: _email }).unwrap();
-    // if (res?.data?.status === "APPROVED") {
-    //   router("/account-activated");
-    //   return;
-    // }
-    setLastChecked("Just Now");
-    router("/account-activated");
-  };
+  useEffect(() => {
+    if (isVerified) router("/account-activated", { replace: true });
+  }, [isVerified, router]);
+
+  if (!user) {
+    return <Navigate to="/sign-in" replace />;
+  }
 
   return (
     <div className="py-2 text-center">
@@ -42,15 +42,21 @@ const PendingVerificationView = ({ email: _email }: PendingVerificationViewProps
 
       <Button
         type="button"
-        onClick={handleRefreshStatus}
+        onClick={() => refetch()}
+        disabled={isFetching}
         className={`${authButtonClassName} mt-6`}
       >
-        <RefreshCw className="size-4" />
+        <RefreshCw className={cn("size-4", isFetching && "animate-spin")} />
         <span>Refresh Status</span>
       </Button>
 
       <p className="mt-4 text-xs text-[#9fb3cf]">
-        Last Checked: <span className="text-white font-medium">{lastChecked}</span>
+        Last Checked:{" "}
+        <span className="text-white font-medium">
+          {fulfilledTimeStamp
+            ? dayjs(fulfilledTimeStamp).format("hh:mm:ss A")
+            : "—"}
+        </span>
       </p>
     </div>
   );

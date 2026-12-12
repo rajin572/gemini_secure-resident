@@ -21,48 +21,79 @@ import {
   personalInfoSchema,
   PersonalInfoFormValues,
 } from "@/schemas/profile";
-import { IResidentProfile } from "@/types";
+import { IMeUser } from "@/types";
+import { useGetCommunityListQuery } from "@/redux/features/auth/authApi";
+import {
+  useUpdateAvatarMutation,
+  useUpdateProfileMutation,
+} from "@/redux/features/profile/profileApi";
+import { toFormData } from "@/utils/authCookies";
+import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
 import PhotoUploadField from "./PhotoUploadField";
 import { PHASE_OPTIONS } from "./profileConstants";
-// import { useUpdateProfileMutation } from "@/redux/features/profile/profileApi";
-// import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
+import { getUploadedImageUrl, withCurrentOption } from "./profileUtils";
 
 interface PersonalInfoFormProps {
-  profile: IResidentProfile;
+  user: IMeUser;
 }
 
-const PersonalInfoForm = ({ profile }: PersonalInfoFormProps) => {
+const PersonalInfoForm = ({ user }: PersonalInfoFormProps) => {
   const navigate = useNavigate();
+  const resident = user.resident;
+  const fullName = `${user.first_name} ${user.last_name}`;
+
   const form = useForm<PersonalInfoFormValues>({
     resolver: zodResolver(personalInfoSchema),
     defaultValues: {
-      firstName: profile.firstName,
-      lastName: profile.lastName,
-      email: profile.email,
-      phone: profile.phone,
-      communityName: profile.communityName,
-      phaseLabel: profile.phaseLabel,
-      lotLabel: profile.lotLabel,
+      firstName: user.first_name,
+      lastName: user.last_name,
+      email: user.email,
+      phone: user.phone ?? "",
+      communityId: resident ? String(resident.community_id) : "",
+      phase: resident?.phase ?? "",
+      lotNumber: resident?.lot_number ?? "",
       photo: [],
     },
   });
 
-  // TODO: wire to useUpdateProfileMutation once the endpoint exists.
-  // const [updateProfile] = useUpdateProfileMutation();
+  const { data: communityData, isLoading: isCommunityLoading } =
+    useGetCommunityListQuery();
+  const communities = communityData?.data ?? [];
+  const [updateProfile, { isLoading: isSavingProfile }] =
+    useUpdateProfileMutation();
+  const [updateAvatar, { isLoading: isSavingAvatar }] = useUpdateAvatarMutation();
 
-  const handleSubmit = async (_values: PersonalInfoFormValues) => {
-    // const { photo, ...data } = _values;
-    // const formData = new FormData();
-    // formData.append("data", JSON.stringify(data));
-    // if (photo[0]) formData.append("image", photo[0].file);
-    // const res = await tryCatchWrapper(
-    //   updateProfile,
-    //   { body: formData },
-    //   { toastLoadingMessage: "Saving changes..." }
-    // );
-    // if (res?.success) {
-    //   navigate("/admin/profile");
-    // }
+  // Email is not editable; resident type and street are not on this screen, so their current values are re-sent.
+  const handleSubmit = async (values: PersonalInfoFormValues) => {
+    const body = toFormData({
+      community_id: values.communityId,
+      first_name: values.firstName,
+      last_name: values.lastName,
+      email: user.email,
+      phone: values.phone,
+      resident_type: resident?.resident_type,
+      phase: values.phase,
+      lot_number: values.lotNumber,
+      street: resident?.street,
+    });
+    const res = await tryCatchWrapper(
+      updateProfile,
+      { body },
+      { toastLoadingMessage: "Saving changes..." },
+    );
+    if (!res?.success) return;
+
+    const avatar = values.photo[0]?.file;
+    if (avatar) {
+      const avatarBody = new FormData();
+      avatarBody.append("avatar", avatar);
+      const avatarRes = await tryCatchWrapper(
+        updateAvatar,
+        { body: avatarBody },
+        { toastLoadingMessage: "Uploading photo..." },
+      );
+      if (!avatarRes?.success) return;
+    }
     navigate("/admin/profile");
   };
 
@@ -86,9 +117,9 @@ const PersonalInfoForm = ({ profile }: PersonalInfoFormProps) => {
           <PhotoUploadField
             control={form.control}
             name="photo"
-            initialsFrom={`${profile.firstName} ${profile.lastName}`}
+            initialsFrom={fullName}
             buttonLabel="Change Photo (JPG/PNG Max 5MB)"
-            imageUrl={profile.avatarUrl}
+            imageUrl={getUploadedImageUrl(user.avatar)}
           />
 
           <div className="grid grid-cols-1 items-start gap-4 min-[480px]:grid-cols-2">
@@ -115,8 +146,8 @@ const PersonalInfoForm = ({ profile }: PersonalInfoFormProps) => {
             type="email"
             label="Email Address"
             labelClassName={lightLabelClass}
-            placeholder="example@gmail.com"
             inputClassName={lightInputClass}
+            disabled
           />
           <FormInput
             control={form.control}
@@ -127,25 +158,34 @@ const PersonalInfoForm = ({ profile }: PersonalInfoFormProps) => {
             placeholder="+1 876 555 0100"
             inputClassName={lightInputClass}
           />
-          <FormInput
+          <FormSelect
             control={form.control}
-            name="communityName"
+            name="communityId"
             label="Community Name"
             labelClassName={lightLabelClass}
-            placeholder="Community name"
-            inputClassName={lightInputClass}
-          />
+            placeholder={
+              isCommunityLoading ? "Loading communities..." : "Select community"
+            }
+            triggerClassName={lightSelectTriggerClass}
+            contentClassName={lightSelectContentClass}
+          >
+            {communities.map((community) => (
+              <SelectItem key={community.id} value={String(community.id)}>
+                {community.name}
+              </SelectItem>
+            ))}
+          </FormSelect>
           <div className="grid grid-cols-1 items-start gap-4 min-[480px]:grid-cols-2">
             <FormSelect
               control={form.control}
-              name="phaseLabel"
+              name="phase"
               label="Phase"
               labelClassName={lightLabelClass}
               placeholder="Select phase"
               triggerClassName={lightSelectTriggerClass}
               contentClassName={lightSelectContentClass}
             >
-              {PHASE_OPTIONS.map((phase) => (
+              {withCurrentOption(PHASE_OPTIONS, resident?.phase).map((phase) => (
                 <SelectItem key={phase} value={phase}>
                   {phase}
                 </SelectItem>
@@ -153,15 +193,15 @@ const PersonalInfoForm = ({ profile }: PersonalInfoFormProps) => {
             </FormSelect>
             <FormInput
               control={form.control}
-              name="lotLabel"
+              name="lotNumber"
               label="Lot Number"
               labelClassName={lightLabelClass}
-              placeholder="Lot 125"
+              placeholder="125"
               inputClassName={lightInputClass}
             />
           </div>
 
-          <Button type="submit" className={primaryButtonClass}>
+          <Button type="submit" disabled={isSavingProfile || isSavingAvatar} className={primaryButtonClass}>
             Save Changes
           </Button>
         </FieldGroup>

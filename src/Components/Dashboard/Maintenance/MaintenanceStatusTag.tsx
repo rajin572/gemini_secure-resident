@@ -9,7 +9,7 @@ interface MaintenanceStatusTagProps {
 }
 
 const MaintenanceStatusTag = ({ status, className }: MaintenanceStatusTagProps) => {
-  const meta = MAINTENANCE_STATUS_META[status];
+  const meta = MAINTENANCE_STATUS_META[status] ?? MAINTENANCE_STATUS_META.pending;
 
   return (
     <Tag

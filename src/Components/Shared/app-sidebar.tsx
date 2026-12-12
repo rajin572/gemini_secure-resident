@@ -8,25 +8,16 @@ import {
 import { NavGroup } from "./nav-group";
 import { NavUser } from "./nav-user";
 import { adminRoutes } from "@/Routes/admin.route";
-import useUserData from "@/hooks/useUserData";
-import { IJwtPayload } from "@/types";
+import { useGetMeQuery } from "@/redux/features/auth/authApi";
 import { Link } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import { usePanicAlert } from "@/context/PanicAlertContext";
 
 export function AppSidebar() {
-  const liveUser = useUserData();
+  const { data: meData } = useGetMeQuery();
   const { openPanicModal } = usePanicAlert();
 
-  const userData: IJwtPayload = liveUser ?? {
-    userId: "1",
-    fullName: "Jhon Doe",
-    email: "jhon.doe@example.com",
-    role: "Resident",
-    phone: "+1 876 555-0100",
-    profileImage: null,
-  };
 
   return (
     <Sidebar
@@ -60,7 +51,7 @@ export function AppSidebar() {
           <span className="group-data-[collapsible=icon]:hidden">Panic SOS</span>
         </button>
 
-        <NavUser user={userData} />
+        <NavUser user={meData?.data} />
       </SidebarFooter>
 
       <SidebarRail />

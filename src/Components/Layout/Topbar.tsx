@@ -5,6 +5,7 @@ import { SidebarTrigger } from "../ui/sidebar";
 import { usePanicAlert } from "@/context/PanicAlertContext";
 import NotificationsSheet from "./Notifications/NotificationsSheet";
 import { DUMMY_RESIDENT_NOTIFICATIONS } from "./Notifications/notificationsDummyData";
+import { useGetMaintenanceDetailsQuery } from "@/redux/features/maintenance/maintenanceApi";
 import { getBreadcrumb } from "./breadcrumbs";
 
 const Topbar = () => {
@@ -12,7 +13,14 @@ const Topbar = () => {
   const { openPanicModal } = usePanicAlert();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
-  const { parent, child } = getBreadcrumb(pathname, search);
+  const breadcrumb = getBreadcrumb(pathname, search);
+  const maintenanceId = pathname.match(/^\/admin\/maintenance\/(\d+)$/)?.[1];
+  const { data: maintenanceData } = useGetMaintenanceDetailsQuery(
+    maintenanceId ?? "",
+    { skip: !maintenanceId }
+  );
+  const { parent } = breadcrumb;
+  const child = maintenanceData?.data?.ticket_number ?? breadcrumb.child;
 
   const unreadCount = DUMMY_RESIDENT_NOTIFICATIONS.filter(
     (item) => item.isUnread

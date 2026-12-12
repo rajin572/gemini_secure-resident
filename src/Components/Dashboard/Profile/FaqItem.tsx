@@ -4,10 +4,10 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/Components/ui/collapsible";
-import { IFaqItem } from "@/types";
+import { IFaq } from "@/types";
 
 interface FaqItemProps {
-  faq: IFaqItem;
+  faq: IFaq;
   defaultOpen?: boolean;
 }
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
@@ -10,59 +10,59 @@ import AuthLayout, {
 import AuthOtpInput from "@/Components/Auth/AuthOtpInput";
 import { Button } from "@/Components/ui/button";
 import { otpSchema } from "@/schemas/otp";
-// import {
-//   useForgetOtpVerifyMutation,
-//   useResendForgetOTPMutation,
-// } from "@/redux/features/auth/authApi";
-// import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import {
+  useForgetPasswordMutation,
+  useVerifyOtpMutation,
+} from "@/redux/features/auth/authApi";
+import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import { FORGET_EMAIL_KEY, RESET_TOKEN_KEY } from "@/utils/authCookies";
+import { IResetTokenData } from "@/types";
 
 const OTPVerify = () => {
   const navigate = useNavigate();
   const [otp, setOtp] = useState("");
 
-  const forgottenEmail =
-    JSON.parse(Cookies.get("gemini_secure_community_forgetEmail") || "null") ??
-    "example@gmail.com";
+  const forgottenEmail = Cookies.get(FORGET_EMAIL_KEY) ?? "";
 
-  // TODO: wire to useForgetOtpVerifyMutation and useResendForgetOTPMutation once the endpoints are connected.
-  // const [otpMatch] = useForgetOtpVerifyMutation();
-  // const [resendOtp] = useResendForgetOTPMutation();
+  const [verifyOtp, { isLoading }] = useVerifyOtpMutation();
+  const [resendOtp] = useForgetPasswordMutation();
+
+  useEffect(() => {
+    if (!forgottenEmail) navigate("/forgot-password", { replace: true });
+  }, [forgottenEmail, navigate]);
 
   const handleOTPSubmit = async () => {
-    if (otp.length > 0) {
-      const parsed = otpSchema.safeParse({ otp });
-      if (!parsed.success) {
-        toast.error(parsed.error.issues[0].message);
-        return;
-      }
+    const parsed = otpSchema.safeParse({ otp });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0].message);
+      return;
     }
 
-    // const res = await tryCatchWrapper(
-    //   otpMatch,
-    //   { body: { otp } },
-    //   { toastLoadingMessage: "Verifying OTP..." }
-    // );
-    // if (res?.statusCode === 200) {
-    //   Cookies.remove("gemini_secure_community_forgetToken");
-    //   Cookies.remove("gemini_secure_community_forgetEmail");
-    //   Cookies.set("gemini_secure_community_forgetOtpMatchToken", res.data, {
-    //     path: "/",
-    //     expires: 1,
-    //   });
-    //   setOtp("");
-    //   navigate("/update-password");
-    // }
+    const res = await tryCatchWrapper(
+      verifyOtp,
+      {
+        body: {
+          email: forgottenEmail,
+          otp: parsed.data.otp,
+          action: "reset_password",
+        },
+      },
+      { toastLoadingMessage: "Verifying OTP..." },
+    );
+    if (!res?.success) return;
+
+    const { reset_token } = res.data as IResetTokenData;
+    Cookies.set(RESET_TOKEN_KEY, reset_token, { path: "/", expires: 1 });
     setOtp("");
     navigate("/update-password");
   };
 
   const handleResendOtp = async () => {
-    // await tryCatchWrapper(
-    //   resendOtp,
-    //   { body: { purpose: "forget-password" } },
-    //   { toastLoadingMessage: "Resending OTP..." }
-    // );
-    toast.success(`Verification code resent to ${forgottenEmail}`);
+    await tryCatchWrapper(
+      resendOtp,
+      { body: { email: forgottenEmail } },
+      { toastLoadingMessage: "Resending OTP..." },
+    );
   };
 
   return (
@@ -96,6 +96,7 @@ const OTPVerify = () => {
             onClick={handleOTPSubmit}
             className={authButtonClassName}
             type="button"
+            disabled={isLoading}
           >
             <span>Verify OTP</span>
             <ChevronRight className="size-4" />

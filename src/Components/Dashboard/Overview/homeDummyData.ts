@@ -23,24 +23,4 @@ export const DUMMY_RESIDENT_HOME_OVERVIEW: IResidentHomeOverviewData = {
     postedAt: "18 Oct 2026 · 10:30 AM",
     postedBy: "Phoenix Park Management",
   },
-  recentActivity: [
-    {
-      _id: "act-1",
-      kind: "VISITOR",
-      title: "Visitor Arrived",
-      subtitle: "Samia Smith – Ford Ranger (2423 GL)",
-      dayLabel: "Today",
-      timeLabel: "9:12 AM",
-      targetRoute: "/admin/visitors",
-    },
-    {
-      _id: "act-2",
-      kind: "AMENITY",
-      title: "Amenity Booking Approved",
-      subtitle: "Clubhouse Grand Hall & Event Deck – Sat, 18 Oct 2026",
-      dayLabel: "Yesterday",
-      timeLabel: "4:35 PM",
-      targetRoute: "/admin/community",
-    },
-  ],
 };

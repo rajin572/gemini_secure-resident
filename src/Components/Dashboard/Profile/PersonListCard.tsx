@@ -5,34 +5,43 @@ import InitialsAvatar from "@/Components/Dashboard/shared/InitialsAvatar";
 import RowActions from "./RowActions";
 
 export interface IPersonRow {
-  _id: string;
-  firstName: string;
-  lastName: string;
+  id: number;
+  name: string;
   relation: string;
   phone: string;
   avatarUrl?: string;
 }
 
-interface PersonListCardProps<T extends IPersonRow> {
-  data: T[];
+interface PersonListCardProps {
+  data: IPersonRow[];
   isFetching: boolean;
-  getEditPath: (row: T) => string;
-  onDelete: (row: T) => void;
+  getEditPath: (row: IPersonRow) => string;
+  onDelete: (row: IPersonRow) => void;
+  currentPage: number;
+  setCurrentPage: (page: number) => void;
+  limit: number;
+  total: number;
+  emptyText: string;
 }
 
-const PersonListCard = <T extends IPersonRow>({
+const PersonListCard = ({
   data,
   isFetching,
   getEditPath,
   onDelete,
-}: PersonListCardProps<T>) => {
-  const columns: Column<T>[] = [
+  currentPage,
+  setCurrentPage,
+  limit,
+  total,
+  emptyText,
+}: PersonListCardProps) => {
+  const columns: Column<IPersonRow>[] = [
     {
       header: "Person",
-      accessorKey: "firstName",
+      accessorKey: "name",
       cellClassName: "px-4 py-4 sm:px-6",
       render: (_, row) => {
-        const fullName = `${row.firstName} ${row.lastName}`;
+        const fullName = row.name;
         return (
           <div className="flex items-center gap-4">
             <InitialsAvatar name={fullName} imageUrl={row.avatarUrl} />
@@ -53,14 +62,14 @@ const PersonListCard = <T extends IPersonRow>({
     },
     {
       header: "Actions",
-      accessorKey: "_id",
+      accessorKey: "id",
       width: "1%",
       cellClassName: "px-4 py-4 sm:px-6",
       render: (_, row) => (
         <RowActions
           editTo={getEditPath(row)}
           onDelete={() => onDelete(row)}
-          label={`${row.firstName} ${row.lastName}`}
+          label={row.name}
         />
       ),
     },
@@ -72,6 +81,8 @@ const PersonListCard = <T extends IPersonRow>({
         <div className="flex justify-center py-16">
           <SpinLoader />
         </div>
+      ) : data.length === 0 ? (
+        <div className="py-10 text-center text-sm text-slate-500">{emptyText}</div>
       ) : (
         <ReusableTable
           data={data}
@@ -79,6 +90,11 @@ const PersonListCard = <T extends IPersonRow>({
           scroll={false}
           headerClassName="hidden"
           rowClassName="border-slate-200 hover:bg-slate-50/70"
+          pagination={total > limit}
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          limit={limit}
+          total={total}
         />
       )}
     </ReuseCard>

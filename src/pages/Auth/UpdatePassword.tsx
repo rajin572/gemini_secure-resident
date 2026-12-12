@@ -15,13 +15,17 @@ import { Button } from "@/Components/ui/button";
 import { FormPassword } from "@/Components/ui/CustomUi/ReuseForm/Form";
 import ReuseableForm from "@/Components/ui/CustomUi/ReuseForm/ReuseableForm";
 import { FieldGroup } from "@/Components/ui/field";
-import useUserData from "@/hooks/useUserData";
 import {
   changePasswordSchema,
   ChangePasswordFormValues,
 } from "@/schemas/changePassword";
-// import { useResetPasswordMutation } from "@/redux/features/auth/authApi";
-// import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import { useResetPasswordMutation } from "@/redux/features/auth/authApi";
+import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import {
+  clearForgotPasswordState,
+  FORGET_EMAIL_KEY,
+  RESET_TOKEN_KEY,
+} from "@/utils/authCookies";
 
 const UpdatePassword = () => {
   const form = useForm<ChangePasswordFormValues>({
@@ -33,35 +37,33 @@ const UpdatePassword = () => {
   });
 
   const navigate = useNavigate();
-  const userExist = useUserData();
+  const email = Cookies.get(FORGET_EMAIL_KEY) ?? "";
+  const resetToken = Cookies.get(RESET_TOKEN_KEY) ?? "";
 
-  // TODO: wire to useResetPasswordMutation once the endpoint is connected.
-  // const [resetPassword] = useResetPasswordMutation();
+  const [resetPassword, { isLoading }] = useResetPasswordMutation();
 
   useEffect(() => {
-    if (userExist?.role === "admin") {
-      navigate("/", { replace: true });
-    }
-  }, [navigate, userExist]);
+    if (!email || !resetToken) navigate("/forgot-password", { replace: true });
+  }, [email, resetToken, navigate]);
 
-  const onFinish = async (_data: ChangePasswordFormValues) => {
-    // const value = {
-    //   newPassword: _data.password,
-    //   confirmPassword: _data.confirmPassword,
-    // };
-    // const res = await tryCatchWrapper(
-    //   resetPassword,
-    //   { body: value },
-    //   { toastLoadingMessage: "Resetting password..." }
-    // );
-    // if (res?.statusCode === 200) {
-    //   form.reset();
-    //   Cookies.remove("gemini_secure_community_forgetOtpMatchToken");
-    //   navigate("/sign-in");
-    // }
+  const onFinish = async (values: ChangePasswordFormValues) => {
+    const res = await tryCatchWrapper(
+      resetPassword,
+      {
+        body: {
+          email,
+          password: values.password,
+          password_confirmation: values.confirmPassword,
+          reset_token: resetToken,
+        },
+      },
+      { toastLoadingMessage: "Resetting password..." },
+    );
+    if (!res?.success) return;
+
+    clearForgotPasswordState();
     form.reset();
-    Cookies.remove("gemini_secure_community_forgetOtpMatchToken");
-    navigate("/sign-in");
+    navigate("/sign-in", { replace: true });
   };
 
   return (
@@ -105,7 +107,11 @@ const UpdatePassword = () => {
               Cancel
             </Button>
 
-            <Button className={authButtonClassName} type="submit">
+            <Button
+              className={authButtonClassName}
+              type="submit"
+              disabled={isLoading}
+            >
               <span>Save Password</span>
               <ChevronRight className="size-4" />
             </Button>

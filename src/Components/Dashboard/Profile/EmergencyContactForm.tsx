@@ -22,10 +22,15 @@ import {
   EmergencyContactFormValues,
 } from "@/schemas/profile";
 import { IEmergencyContact } from "@/types";
+import {
+  useCreateEmergencyContactMutation,
+  useUpdateEmergencyContactMutation,
+} from "@/redux/features/profile/profileApi";
+import { toFormData } from "@/utils/authCookies";
+import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
 import PhotoUploadField from "./PhotoUploadField";
 import { CONTACT_RELATIONS } from "./profileConstants";
-// import { useCreateEmergencyContactMutation, useUpdateEmergencyContactMutation } from "@/redux/features/profile/profileApi";
-// import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
+import { getUploadedImageUrl, withCurrentOption } from "./profileUtils";
 
 interface EmergencyContactFormProps {
   contact?: IEmergencyContact;
@@ -38,35 +43,48 @@ const EmergencyContactForm = ({ contact }: EmergencyContactFormProps) => {
   const form = useForm<EmergencyContactFormValues>({
     resolver: zodResolver(emergencyContactSchema),
     defaultValues: {
-      firstName: contact?.firstName ?? "",
-      lastName: contact?.lastName ?? "",
-      relation: contact?.relation ?? "Son",
-      phone: contact?.phone ?? "",
-      email: contact?.email ?? "",
+      firstName: contact?.first_name ?? "",
+      lastName: contact?.last_name ?? "",
+      relation: contact?.relationship ?? "Son",
+      phone: contact?.phone_number ?? "",
       photo: [],
     },
   });
 
-  // TODO: wire to useCreateEmergencyContactMutation and useUpdateEmergencyContactMutation once the endpoints exist.
-  // const [createContact] = useCreateEmergencyContactMutation();
-  // const [updateContact] = useUpdateEmergencyContactMutation();
+  const [createContact, { isLoading: isCreating }] =
+    useCreateEmergencyContactMutation();
+  const [updateContact, { isLoading: isUpdating }] =
+    useUpdateEmergencyContactMutation();
 
-  const handleSubmit = async (_values: EmergencyContactFormValues) => {
-    // const { photo, ...data } = _values;
-    // const formData = new FormData();
-    // formData.append("data", JSON.stringify({ ...data, email: data.email || undefined }));
-    // if (photo[0]) formData.append("image", photo[0].file);
-    // const res = contact
-    //   ? await tryCatchWrapper(updateContact, { params: { id: contact._id }, body: formData }, { toastLoadingMessage: "Saving contact..." })
-    //   : await tryCatchWrapper(createContact, { body: formData }, { toastLoadingMessage: "Saving contact..." });
-    // if (res?.success) {
-    //   navigate(BACK_ROUTE);
-    // }
-    navigate(BACK_ROUTE);
+  const handleSubmit = async (values: EmergencyContactFormValues) => {
+    const body = toFormData({
+      first_name: values.firstName,
+      last_name: values.lastName,
+      phone_number: values.phone,
+      relationship: values.relation,
+      _method: contact ? "PUT" : undefined,
+    });
+    const avatar = values.photo[0]?.file;
+    if (avatar) body.append("avatar", avatar);
+
+    const res = contact
+      ? await tryCatchWrapper(
+          updateContact,
+          { params: { id: contact.id }, body },
+          { toastLoadingMessage: "Saving contact..." },
+        )
+      : await tryCatchWrapper(
+          createContact,
+          { body },
+          { toastLoadingMessage: "Saving contact..." },
+        );
+    if (res?.success) {
+      navigate(BACK_ROUTE);
+    }
   };
 
   const initialsFrom = contact
-    ? `${contact.firstName} ${contact.lastName}`
+    ? [contact.first_name, contact.last_name].filter(Boolean).join(" ")
     : "Emergency Contact";
 
   return (
@@ -87,7 +105,7 @@ const EmergencyContactForm = ({ contact }: EmergencyContactFormProps) => {
             name="photo"
             initialsFrom={initialsFrom}
             buttonLabel="Upload Contact Photo (JPG/PNG Max 5MB)"
-            imageUrl={contact?.avatarUrl}
+            imageUrl={getUploadedImageUrl(contact?.avatar)}
           />
 
           <div className="grid grid-cols-1 items-start gap-4 min-[480px]:grid-cols-2">
@@ -115,11 +133,13 @@ const EmergencyContactForm = ({ contact }: EmergencyContactFormProps) => {
             triggerClassName={lightSelectTriggerClass}
             contentClassName={lightSelectContentClass}
           >
-            {CONTACT_RELATIONS.map((relation) => (
+            {withCurrentOption(CONTACT_RELATIONS, contact?.relationship).map(
+              (relation) => (
               <SelectItem key={relation} value={relation}>
                 {relation}
               </SelectItem>
-            ))}
+              ),
+            )}
           </FormSelect>
           <FormInput
             control={form.control}
@@ -129,16 +149,12 @@ const EmergencyContactForm = ({ contact }: EmergencyContactFormProps) => {
             labelClassName={lightLabelClass}
             inputClassName={lightInputClass}
           />
-          <FormInput
-            control={form.control}
-            name="email"
-            type="email"
-            label="Email Address (Optional)"
-            labelClassName={lightLabelClass}
-            inputClassName={lightInputClass}
-          />
 
-          <Button type="submit" className={primaryButtonClass}>
+          <Button
+            type="submit"
+            disabled={isCreating || isUpdating}
+            className={primaryButtonClass}
+          >
             Save Emergency Contact
           </Button>
         </FieldGroup>

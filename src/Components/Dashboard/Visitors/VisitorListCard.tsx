@@ -2,13 +2,13 @@ import ReuseCard from "@/Components/ui/CustomUi/ReuseCard";
 import ReuseSearchInput from "@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput";
 import ReuseTabs, { ReuseTabOption } from "@/Components/ui/CustomUi/ReuseTabs";
 import SpinLoader from "@/Components/ui/CustomUi/SpinLoader";
-import { IVisitor, IVisitorSummary, VisitorListTab } from "@/types";
+import { IVisitor, IVisitorCounts, VisitorListTab } from "@/types";
 import VisitorTable from "./VisitorTable";
 import { VISITOR_TAB_LABELS } from "./visitorConstants";
 
 interface VisitorListCardProps {
   visitors: IVisitor[];
-  summary: IVisitorSummary;
+  counts: IVisitorCounts;
   total: number;
   isFetching: boolean;
   activeTab: VisitorListTab;
@@ -20,7 +20,7 @@ interface VisitorListCardProps {
 
 const VisitorListCard = ({
   visitors,
-  summary,
+  counts,
   total,
   isFetching,
   activeTab,
@@ -29,18 +29,10 @@ const VisitorListCard = ({
   currentPage,
   setCurrentPage,
 }: VisitorListCardProps) => {
-  const counts: Partial<Record<VisitorListTab, number>> = {
-    upcoming: summary.expected,
-    active: summary.onSite,
-  };
-
-  const tabOptions: ReuseTabOption[] = VISITOR_TAB_LABELS.map((tab) => {
-    const count = counts[tab.value];
-    return {
-      value: tab.value,
-      label: count === undefined ? tab.label : `${tab.label} (${count})`,
-    };
-  });
+  const tabOptions: ReuseTabOption[] = VISITOR_TAB_LABELS.map((tab) => ({
+    value: tab.value,
+    label: tab.countKey ? `${tab.label} (${counts[tab.countKey]})` : tab.label,
+  }));
 
   return (
     <ReuseCard className="overflow-hidden">
@@ -68,6 +60,10 @@ const VisitorListCard = ({
         {isFetching ? (
           <div className="flex justify-center py-20">
             <SpinLoader />
+          </div>
+        ) : visitors.length === 0 ? (
+          <div className="py-10 text-center text-sm text-slate-500">
+            No visitors found.
           </div>
         ) : (
           <VisitorTable

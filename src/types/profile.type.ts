@@ -1,77 +1,11 @@
-export type FamilyRelation =
-  | "Spouse"
-  | "Son"
-  | "Daughter"
-  | "Child"
-  | "Father"
-  | "Mother"
-  | "Sibling"
-  | "Other";
-
-export type ContactRelation = FamilyRelation | "Friend";
+import { IAuthApiResponse } from "./Auth.type";
 
 export type PanicHoldSeconds = 1.5 | 2.5 | 3.5 | 5;
 
-export type DisplayCurrency = "JMD" | "USD";
-
 export type HelpContactTone = "primary" | "danger" | "dark";
 
-export interface IResidentProfile {
-  _id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  address: string;
-  roleLabel: string;
-  communityName: string;
-  phaseLabel: string;
-  lotLabel: string;
-  avatarUrl?: string;
-  householdCount: number;
-  vehicleCount: number;
-  emergencyContactCount: number;
-}
-
-export interface IFamilyMember {
-  _id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  relation: FamilyRelation;
-  avatarUrl?: string;
-}
-
-export interface IResidentVehicle {
-  _id: string;
-  vehicleType: string;
-  licensePlate: string;
-  model: string;
-  color: string;
-  imageUrl?: string;
-}
-
-export interface IEmergencyContact {
-  _id: string;
-  firstName: string;
-  lastName: string;
-  relation: ContactRelation;
-  phone: string;
-  email?: string;
-  avatarUrl?: string;
-}
-
-export interface IAppSettings {
-  biometricEnabled: boolean;
-  panicHoldSeconds: PanicHoldSeconds;
-  currency: DisplayCurrency;
-  offlineSyncEnabled: boolean;
-  lastSyncLabel: string;
-}
-
 export interface IHelpContact {
-  _id: string;
+  id: string;
   title: string;
   description: string;
   phone: string;
@@ -79,71 +13,79 @@ export interface IHelpContact {
   tone: HelpContactTone;
 }
 
-export interface IFaqItem {
-  _id: string;
+export interface IPaginatedData<T> {
+  current_page: number;
+  data: T[];
+  from: number | null;
+  last_page: number;
+  per_page: number;
+  to: number | null;
+  total: number;
+}
+
+export interface IProfileListArgs {
+  resident_id: number;
+  page?: number;
+  per_page?: number;
+}
+
+export interface IHouseholdUser {
+  id: number;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string | null;
+  avatar: string | null;
+  created_at: string;
+  role_id?: number;
+}
+
+export interface IResidentHouseholdMember {
+  id: number;
+  resident_id: number;
+  user_id: number;
+  household_type: string;
+  created_at: string;
+  updated_at: string;
+  user: IHouseholdUser;
+}
+
+export interface IVehicle {
+  id: number;
+  resident_id: number;
+  license_plate: string;
+  make_and_model: string;
+  color: string;
+  vehicle_type: string;
+  attachment: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IEmergencyContact {
+  id: number;
+  resident_id: number;
+  avatar: string | null;
+  first_name: string;
+  last_name: string | null;
+  phone_number: string;
+  relationship: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IFaq {
+  id: number;
   question: string;
   answer: string;
+  created_at: string;
+  updated_at: string;
 }
 
-export interface IHelpCenterData {
-  contacts: IHelpContact[];
-  faqs: IFaqItem[];
-}
-
-export interface IUpdateProfileData {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  communityName: string;
-  phaseLabel: string;
-  lotLabel: string;
-}
-
-export interface IFamilyMemberData {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  password?: string;
-  relation: FamilyRelation;
-}
-
-export interface IVehicleData {
-  vehicleType: string;
-  licensePlate: string;
-  model: string;
-  color: string;
-}
-
-export interface IEmergencyContactData {
-  firstName: string;
-  lastName: string;
-  relation: ContactRelation;
-  phone: string;
-  email?: string;
-}
-
-export interface IUpdateAppSettingsPayload {
-  biometricEnabled?: boolean;
-  panicHoldSeconds?: PanicHoldSeconds;
-  currency?: DisplayCurrency;
-  offlineSyncEnabled?: boolean;
-}
-
-interface IApiResponse<T> {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: T;
-}
-
-export type IGetProfileResponse = IApiResponse<IResidentProfile>;
-export type IGetFamilyMembersResponse = IApiResponse<IFamilyMember[]>;
-export type IGetFamilyMemberResponse = IApiResponse<IFamilyMember>;
-export type IGetVehiclesResponse = IApiResponse<IResidentVehicle[]>;
-export type IGetVehicleResponse = IApiResponse<IResidentVehicle>;
-export type IGetEmergencyContactsResponse = IApiResponse<IEmergencyContact[]>;
-export type IGetEmergencyContactResponse = IApiResponse<IEmergencyContact>;
-export type IGetAppSettingsResponse = IApiResponse<IAppSettings>;
-export type IGetHelpCenterResponse = IApiResponse<IHelpCenterData>;
+export type IGetResidentHouseholdListResponse = IAuthApiResponse<IPaginatedData<IResidentHouseholdMember>>;
+export type IGetResidentHouseholdDetailsResponse = IAuthApiResponse<IResidentHouseholdMember>;
+export type IGetVehicleListResponse = IAuthApiResponse<IPaginatedData<IVehicle>>;
+export type IGetVehicleDetailsResponse = IAuthApiResponse<IVehicle>;
+export type IGetEmergencyContactListResponse = IAuthApiResponse<IPaginatedData<IEmergencyContact>>;
+export type IGetEmergencyContactDetailsResponse = IAuthApiResponse<IEmergencyContact>;
+export type IGetFaqsResponse = IAuthApiResponse<IFaq[]>;

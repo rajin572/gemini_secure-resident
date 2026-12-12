@@ -1,61 +1,38 @@
 import {
   IGetMaintenanceDetailResponse,
+  IGetMaintenanceListArgs,
   IGetMaintenanceListResponse,
-  MaintenanceTab,
 } from "@/types";
 import { baseApi } from "../../api/baseApi";
 import { tagTypes } from "../../tagTypes";
 
-export interface IGetMaintenanceArgs {
-  page?: number;
-  limit?: number;
-  searchTerm?: string;
-  status?: Exclude<MaintenanceTab, "all">;
-}
-
 const maintenanceApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getMaintenanceTickets: builder.query<
+    getMaintenanceRequests: builder.query<
       IGetMaintenanceListResponse,
-      IGetMaintenanceArgs | void
+      IGetMaintenanceListArgs
     >({
       query: (params) => ({
-        url: "/maintenance",
+        url: "/v1/maintenance-requests",
         method: "GET",
-        params: {
-          page: params?.page,
-          limit: params?.limit,
-          searchParams: params?.searchTerm,
-          status: params?.status,
-        },
+        params,
       }),
       providesTags: [tagTypes.maintenance],
     }),
 
     getMaintenanceDetails: builder.query<IGetMaintenanceDetailResponse, string>({
-      query: (ticketCode) => ({
-        url: `/maintenance/${ticketCode}`,
-        method: "GET",
-      }),
+      query: (id) => ({ url: `/v1/maintenance-requests/${id}`, method: "GET" }),
       providesTags: [tagTypes.maintenance],
     }),
 
-    createMaintenanceTicket: builder.mutation<unknown, { body: FormData }>({
+    createMaintenanceRequest: builder.mutation<
+      IGetMaintenanceDetailResponse,
+      { body: FormData }
+    >({
       query: ({ body }) => ({
-        url: "/maintenance",
+        url: "/v1/maintenance-requests",
         method: "POST",
         body,
-      }),
-      invalidatesTags: [tagTypes.maintenance],
-    }),
-
-    markMaintenanceCompleted: builder.mutation<
-      unknown,
-      { params: { ticketCode: string } }
-    >({
-      query: ({ params }) => ({
-        url: `/maintenance/${params.ticketCode}/complete`,
-        method: "PATCH",
       }),
       invalidatesTags: [tagTypes.maintenance],
     }),
@@ -63,9 +40,8 @@ const maintenanceApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useGetMaintenanceTicketsQuery,
+  useGetMaintenanceRequestsQuery,
   useGetMaintenanceDetailsQuery,
-  useCreateMaintenanceTicketMutation,
-  useMarkMaintenanceCompletedMutation,
+  useCreateMaintenanceRequestMutation,
 } = maintenanceApi;
 export default maintenanceApi;

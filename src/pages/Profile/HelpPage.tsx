@@ -3,22 +3,21 @@ import PageWraper from "@/Components/ui/CustomUi/PageWraper";
 import ReuseBackLink from "@/Components/ui/CustomUi/ReuseBackLink";
 import HelpContactBanner from "@/Components/Dashboard/Profile/HelpContactBanner";
 import FaqSection from "@/Components/Dashboard/Profile/FaqSection";
-import { DUMMY_HELP_CENTER } from "@/Components/Dashboard/Profile/profileDummyData";
-// import { useGetHelpCenterQuery } from "@/redux/features/profile/profileApi";
+import { HELP_CONTACTS } from "@/Components/Dashboard/Profile/profileConstants";
+import { useGetFaqsQuery } from "@/redux/features/profile/profileApi";
 
 const HelpPage = () => {
-  // TODO: change to `const [search, setSearch]` when wiring useGetHelpCenterQuery.
-  const [, setSearch] = useState("");
+  const [search, setSearch] = useState("");
+  const { data, isFetching } = useGetFaqsQuery();
 
-  // TODO: wire to useGetHelpCenterQuery once the endpoint exists.
-  // const { data } = useGetHelpCenterQuery(
-  //   { searchTerm: search.length > 0 ? search : undefined },
-  //   { refetchOnMountOrArgChange: true }
-  // );
-  // const contacts = data?.data?.contacts ?? [];
-  // const faqs = data?.data?.faqs ?? [];
-  const contacts = DUMMY_HELP_CENTER.contacts;
-  const faqs = DUMMY_HELP_CENTER.faqs;
+  // The FAQ endpoint has no search parameter, so the list is filtered here.
+  const term = search.trim().toLowerCase();
+  const faqs = (data?.data ?? []).filter(
+    (faq) =>
+      !term ||
+      faq.question.toLowerCase().includes(term) ||
+      faq.answer.toLowerCase().includes(term),
+  );
 
   return (
     <PageWraper className="min-h-0 space-y-4 p-4 sm:p-6 lg:p-8">
@@ -29,10 +28,10 @@ const HelpPage = () => {
         </h1>
       </div>
       <div className="max-w-3xl space-y-3">
-        {contacts.map((contact) => (
-          <HelpContactBanner key={contact._id} contact={contact} />
+        {HELP_CONTACTS.map((contact) => (
+          <HelpContactBanner key={contact.id} contact={contact} />
         ))}
-        <FaqSection faqs={faqs} onSearch={setSearch} />
+        <FaqSection faqs={faqs} isFetching={isFetching} onSearch={setSearch} />
       </div>
     </PageWraper>
   );

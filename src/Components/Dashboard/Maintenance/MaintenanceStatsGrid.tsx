@@ -1,19 +1,19 @@
 import ReuseStatCard from "@/Components/ui/CustomUi/ReuseStatCard";
-import { IMaintenanceSummary } from "@/types";
+import { IMaintenanceCounts } from "@/types";
 import { MAINTENANCE_STAT_CARDS } from "./maintenanceConstants";
 
 interface MaintenanceStatsGridProps {
-  summary: IMaintenanceSummary;
+  counts: IMaintenanceCounts;
 }
 
-const MaintenanceStatsGrid = ({ summary }: MaintenanceStatsGridProps) => {
+const MaintenanceStatsGrid = ({ counts }: MaintenanceStatsGridProps) => {
   return (
-    <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-3">
       {MAINTENANCE_STAT_CARDS.map((card) => (
         <ReuseStatCard
           key={card.key}
           label={card.label}
-          value={summary[card.key]}
+          value={counts[card.key]}
           icon={card.icon}
           iconClassName={card.iconClassName}
         />

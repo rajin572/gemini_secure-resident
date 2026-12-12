@@ -1,7 +1,7 @@
 import Tag from "@/Components/ui/CustomUi/ReuseTag";
 import { cn } from "@/lib/utils";
 import { VisitorStatus } from "@/types";
-import { VISITOR_STATUS_META } from "./visitorConstants";
+import { getVisitorStatusMeta } from "./visitorUtils";
 
 interface VisitorStatusTagProps {
   status: VisitorStatus;
@@ -9,7 +9,7 @@ interface VisitorStatusTagProps {
 }
 
 const VisitorStatusTag = ({ status, className }: VisitorStatusTagProps) => {
-  const meta = VISITOR_STATUS_META[status];
+  const meta = getVisitorStatusMeta(status);
 
   return (
     <Tag className={cn("rounded-md px-3 py-1.5", meta.className, className)}>

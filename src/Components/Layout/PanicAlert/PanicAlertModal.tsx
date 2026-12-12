@@ -10,27 +10,32 @@ import {
 } from "lucide-react";
 import ReusableModal from "@/Components/ui/CustomUi/ReuseableModal";
 import { Button } from "@/Components/ui/button";
-import { IPanicAlertDispatchData } from "@/types";
+import { IPanicAlert, IPanicCoordinates } from "@/types";
 import { toast } from "sonner";
 import { usePanicAlert } from "@/context/PanicAlertContext";
-// import {
-//   useCancelPanicAlertMutation,
-//   useTriggerPanicAlertMutation,
-// } from "@/redux/features/dashboard/dashboardApi";
-// import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import { getPanicHoldSeconds } from "@/utils/panicHoldSetting";
+import { useGetMeQuery } from "@/redux/features/auth/authApi";
+import {
+  useTriggerPanicAlertMutation,
+  useUpdatePanicTelemetryMutation,
+} from "@/redux/features/panicAlert/panicAlertApi";
+import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import { toFormData } from "@/utils/authCookies";
+import {
+  formatCoordinates,
+  getCurrentCoordinates,
+} from "@/utils/geolocation";
 
-const CONFIRM_ITEMS = [
+const getConfirmItems = (communityName: string, lotLabel: string) => [
   {
     icon: ShieldAlert,
     title: "Security Will Be Notified",
-    description:
-      "Your community security team at Phoenix Park Gatehouse will be alerted immediately.",
+    description: `Your community security team at ${communityName} Gatehouse will be alerted immediately.`,
   },
   {
     icon: MapPin,
     title: "Your Live Location Will Be Shared",
-    description:
-      "Your real-time coordinates for Lot 125 will be sent to the patrol team.",
+    description: `Your real-time coordinates for ${lotLabel} will be sent to the patrol team.`,
   },
   {
     icon: Volume2,
@@ -38,17 +43,7 @@ const CONFIRM_ITEMS = [
     description:
       "Audio may be recorded and streamed to the guardhouse to help assess the situation.",
   },
-] as const;
-
-const DUMMY_DISPATCH: IPanicAlertDispatchData = {
-  _id: "panic-125",
-  etaLabel: "ETA: 2 mins",
-  respondingOfficer: "Officer D. Bailey",
-  assignedUnit: "Patrol Unit #2",
-  coordinates: "17.9564° N, 76.8789° W",
-  residentLabel: "Jhon Doe · Lot 125",
-  audioStreaming: true,
-};
+];
 
 // A negative minimum rests the thumb a little way along the track at 0%.
 const SLIDER_MIN = -14;
@@ -59,11 +54,21 @@ const PanicAlertModal = () => {
   const [slideValue, setSlideValue] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [isHolding, setIsHolding] = useState(false);
+  const [isTriggering, setIsTriggering] = useState(false);
+  const [alert, setAlert] = useState<IPanicAlert | null>(null);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dispatchingRef = useRef(false);
 
-  // TODO: wire to useTriggerPanicAlertMutation & useCancelPanicAlertMutation once endpoints exist.
-  // const [triggerPanicAlert] = useTriggerPanicAlertMutation();
-  // const [cancelPanicAlert] = useCancelPanicAlertMutation();
+  const { data: meData } = useGetMeQuery();
+  const [triggerPanicAlert] = useTriggerPanicAlertMutation();
+  const [updatePanicTelemetry, { isLoading: isUpdatingTelemetry }] =
+    useUpdatePanicTelemetryMutation();
+
+  const me = meData?.data;
+  const residentName = [me?.first_name, me?.last_name].filter(Boolean).join(" ");
+  const communityName = me?.resident?.community?.name ?? "Community";
+  const lotNumber = alert?.lot_number ?? me?.resident?.lot_number;
+  const lotLabel = lotNumber ? `Lot ${lotNumber}` : "your lot";
 
   useEffect(() => {
     if (!isOpen) {
@@ -71,51 +76,104 @@ const PanicAlertModal = () => {
       setSlideValue(0);
       setIsMuted(false);
       setIsHolding(false);
+      setIsTriggering(false);
+      setAlert(null);
+      dispatchingRef.current = false;
       if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     }
   }, [isOpen]);
 
-  const handleDispatchAlert = async () => {
-    // const res = await tryCatchWrapper(
-    //   triggerPanicAlert,
-    //   {
-    //     body: {
-    //       lotNumber: "Lot 125",
-    //       coordinates: "17.9564° N, 76.8789° W",
-    //       audioEnabled: true,
-    //     },
-    //   },
-    //   { toastLoadingMessage: "Broadcasting Panic Alert..." }
-    // );
-    // if (res?.success) {
-    //   setStage("dispatched");
-    // }
-    setStage("dispatched");
+  const getCoordinates = async (): Promise<IPanicCoordinates | null> => {
+    const coords = await getCurrentCoordinates();
+    if (coords) return coords;
+    const latitude = Number(me?.latitude);
+    const longitude = Number(me?.longitude);
+    return me?.latitude && me?.longitude && !isNaN(latitude) && !isNaN(longitude)
+      ? { latitude, longitude }
+      : null;
   };
 
-  const handleCancelActiveAlert = async () => {
-    // await tryCatchWrapper(
-    //   cancelPanicAlert,
-    //   { params: { id: DUMMY_DISPATCH._id } },
-    //   { toastLoadingMessage: "Cancelling alert..." }
-    // );
+  const handleDispatchAlert = async () => {
+    if (dispatchingRef.current) return;
+    dispatchingRef.current = true;
+    setIsTriggering(true);
+
+    const coords = await getCoordinates();
+    const res = await tryCatchWrapper(
+      triggerPanicAlert,
+      { body: toFormData({ ...coords }) },
+      { toastLoadingMessage: "Broadcasting Panic Alert..." }
+    );
+
+    setIsTriggering(false);
+    const newAlert: IPanicAlert | undefined = res?.data?.alert;
+    if (res?.success && newAlert) {
+      setAlert(newAlert);
+      setIsMuted(newAlert.is_audio_muted);
+      setStage("dispatched");
+      return;
+    }
+    setSlideValue(0);
+    dispatchingRef.current = false;
+  };
+
+  const handleToggleMute = async () => {
+    if (!alert) return;
+    const nextMuted = !isMuted;
+    const coords = await getCoordinates();
+    const res = await tryCatchWrapper(
+      updatePanicTelemetry,
+      {
+        params: { id: alert.id },
+        body: toFormData({
+          _method: "PUT",
+          ...coords,
+          is_audio_muted: nextMuted ? 1 : 0,
+          is_audio_streaming: alert.is_audio_streaming ? 1 : 0,
+        }),
+      },
+      {
+        toastLoadingMessage: nextMuted
+          ? "Muting microphone..."
+          : "Unmuting microphone...",
+      }
+    );
+    const updated: IPanicAlert | undefined = res?.data;
+    if (res?.success && updated) {
+      setAlert(updated);
+      setIsMuted(updated.is_audio_muted);
+    }
+  };
+
+  const handleCallPatrol = () => {
+    if (alert?.patrol_phone) {
+      window.location.href = `tel:${alert.patrol_phone}`;
+      return;
+    }
+    toast.info("A patrol unit has not been assigned yet. Security has your alert.");
+  };
+
+  const handleCancelActiveAlert = () => {
+    toast.info(
+      "Your alert is still active. Please contact the gatehouse to stand it down."
+    );
     closePanicModal();
   };
 
   const handleSlideChange = (val: number) => {
+    if (dispatchingRef.current) return;
     setSlideValue(Math.max(0, val));
-    if (val >= 95) {
-      setSlideValue(100);
-      handleDispatchAlert();
-    }
+    if (val >= 100) handleDispatchAlert();
   };
 
   const startHold = () => {
+    if (dispatchingRef.current) return;
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     setIsHolding(true);
     holdTimerRef.current = setTimeout(() => {
       setIsHolding(false);
       handleDispatchAlert();
-    }, 600);
+    }, getPanicHoldSeconds() * 1000);
   };
 
   const cancelHold = () => {
@@ -161,14 +219,17 @@ const PanicAlertModal = () => {
                 LIVE ALERT BROADCASTING
               </span>
               <span className="font-mono text-sm font-medium">
-                {DUMMY_DISPATCH.etaLabel}
+                {alert?.eta_minutes != null
+                  ? `ETA: ${alert.eta_minutes} mins`
+                  : "ETA: pending"}
               </span>
             </div>
             <p className="text-xl font-bold leading-7">
-              Security Dispatched to Lot 125
+              Security Dispatched to {lotLabel}
             </p>
             <p className="text-[13px] font-normal leading-5 text-white">
-              Phoenix Park Gatehouse received coordinates &amp; resident ID.
+              {communityName} Gatehouse received coordinates &amp; resident
+              ID.
             </p>
           </div>
         )
@@ -177,7 +238,7 @@ const PanicAlertModal = () => {
       {stage === "confirm" ? (
         <div className="p-5 sm:p-6 space-y-5 bg-white">
           <div className="rounded-xl border border-slate-200 divide-y divide-slate-200 bg-[#f8fafc]">
-            {CONFIRM_ITEMS.map((item) => {
+            {getConfirmItems(communityName, lotLabel).map((item) => {
               const Icon = item.icon;
               return (
                 <div key={item.title} className="flex items-start gap-3 px-4 py-[18px]">
@@ -222,12 +283,12 @@ const PanicAlertModal = () => {
               onMouseLeave={cancelHold}
               onTouchStart={startHold}
               onTouchEnd={cancelHold}
-              onClick={handleDispatchAlert}
+              disabled={isTriggering}
               className="w-full h-11 rounded-lg bg-[#e7000b] hover:bg-[#c10007] text-white text-xs sm:text-sm font-semibold"
             >
-              {isHolding
+              {isHolding || isTriggering
                 ? "Broadcasting Emergency Alert..."
-                : "Hold 2.5s to Trigger Emergency Broadcast"}
+                : `Hold ${getPanicHoldSeconds()}s to Trigger Emergency Broadcast`}
             </Button>
 
             <Button
@@ -246,25 +307,27 @@ const PanicAlertModal = () => {
             <div>
               <p className="text-sm text-black">Responding Officer</p>
               <p className="text-sm font-bold text-black">
-                {DUMMY_DISPATCH.respondingOfficer}
+                {alert?.responding_officer || "Awaiting assignment"}
               </p>
             </div>
             <div>
               <p className="text-sm text-black">Assigned Unit</p>
               <p className="text-sm font-bold text-black">
-                {DUMMY_DISPATCH.assignedUnit}
+                {alert?.patrol_unit || "Awaiting assignment"}
               </p>
             </div>
             <div>
               <p className="text-sm text-black">Live GPS Coordinates</p>
               <p className="text-xs font-mono font-bold text-black">
-                {DUMMY_DISPATCH.coordinates}
+                {formatCoordinates(alert?.latitude, alert?.longitude)}
               </p>
             </div>
             <div>
               <p className="text-sm text-black">Resident / Lot</p>
               <p className="text-sm font-bold text-black">
-                {DUMMY_DISPATCH.residentLabel}
+                {[residentName, lotNumber && `Lot ${lotNumber}`]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </div>
           </div>
@@ -288,8 +351,9 @@ const PanicAlertModal = () => {
 
             <button
               type="button"
-              onClick={() => setIsMuted((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 px-3 py-2 text-xs font-semibold text-[#e7000b] transition-colors cursor-pointer shrink-0"
+              onClick={handleToggleMute}
+              disabled={isUpdatingTelemetry}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 px-3 py-2 text-xs font-semibold text-[#e7000b] transition-colors cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isMuted ? (
                 <>
@@ -306,15 +370,13 @@ const PanicAlertModal = () => {
           </div>
 
           <p className="text-center text-xs text-black">
-            Emergency telemetry broadcast · Phoenix Park Village Response Net
+            Emergency telemetry broadcast · {communityName} Response Net
           </p>
 
           <div className="flex flex-col gap-3 pt-2 min-[420px]:flex-row min-[420px]:items-center">
             <Button
               type="button"
-              onClick={() =>
-                toast.info("Dialing Phoenix Park Gatehouse Dispatch...")
-              }
+              onClick={handleCallPatrol}
               className="h-10 rounded-lg bg-[#155dfc] hover:bg-[#0f4fe0] text-white text-sm font-semibold min-[420px]:flex-1"
             >
               <Phone className="size-4" />

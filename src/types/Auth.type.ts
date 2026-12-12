@@ -1,98 +1,141 @@
-export type TResidentRole = "HOMEOWNER" | "TENANT";
+export type TResidentRole = "HomeOwner" | "Tenant";
 
-export type TActivationStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type TOtpAction = "verify_email" | "reset_password";
+
+export type TAuthRedirectAction =
+  | "redirect_to_login"
+  | "redirect_to_verification";
 
 export interface IJwtPayload {
-  userId: string;
+  sub: string;
   role: string;
-  fullName: string;
-  profileImage: string | null;
-  email: string;
-  phone: string;
+  user_type: string;
+  community_id: number | null;
+  exp: number;
+  iat: number;
+}
+
+export interface IAuthMeta {
+  action: TAuthRedirectAction;
+  email?: string;
 }
 
 export interface IAuthApiResponse<T = unknown> {
   success: boolean;
-  statusCode: number;
+  status_code: number;
   message: string;
-  data: T;
+  data?: T;
+  meta?: IAuthMeta;
+}
+
+export interface IAuthRole {
+  id: number;
+  name: string;
+  permissions: string[];
+  created_by: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IAuthUser {
+  id: number;
+  role_id: number;
+  community_id: number | null;
+  created_by: number | null;
+  user_type: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string | null;
+  avatar: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  status: string;
+  suspended_until: string | null;
+  suspension_reason: string | null;
+  email_verified_at: string | null;
+  stripe_account_id: string | null;
+  is_autopay_enabled: boolean;
+  created_ip: string | null;
+  pass_code: string | null;
+  last_login_at: string | null;
+  last_login_ip: string | null;
+  created_at: string;
+  updated_at: string;
+  role: IAuthRole;
+}
+
+export interface ICommunityOption {
+  id: number;
+  name: string;
+}
+
+export interface IResidentCommunity {
+  id: number;
+  name: string;
+}
+
+export interface IResidentInfo {
+  id: number;
+  user_id: number;
+  community_id: number;
+  resident_type: TResidentRole;
+  phase: string;
+  lot_number: string;
+  street: string;
+  identities: string | string[];
+  monthly_due_amount: string;
+  is_verified: boolean;
+  created_at: string;
+  updated_at: string;
+  community?: IResidentCommunity;
+}
+
+export interface IMeUser extends IAuthUser {
+  resident?: IResidentInfo | null;
+}
+
+export interface IAuthTokenData {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in: number;
+  user: IAuthUser;
+}
+
+export interface IRegistrationData extends Partial<IAuthUser> {
+  resident: IResidentInfo;
+}
+
+export interface IResetTokenData {
+  reset_token: string;
+  email: string;
 }
 
 export interface ISignInRequest {
   email: string;
   password: string;
-  rememberMe?: boolean;
-}
-
-export interface ISignInResponseData {
-  accessToken: string;
-  refreshToken?: string;
-  user: IJwtPayload;
 }
 
 export interface IForgetPasswordRequest {
   email: string;
 }
 
-export interface IForgetPasswordResponseData {
-  forgetToken: string;
-}
-
 export interface IOtpVerifyRequest {
+  email: string;
   otp: string;
-  email?: string;
-}
-
-export interface IResendOtpRequest {
-  purpose: "forget-password" | "account-activation";
-  email?: string;
+  action: TOtpAction;
 }
 
 export interface IResetPasswordRequest {
-  newPassword: string;
-  confirmPassword: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+  reset_token: string;
 }
 
 export interface IChangePasswordRequest {
-  oldPassword: string;
-  newPassword: string;
-  confirmPassword: string;
-}
-
-export interface IAccountActivationPayload {
-  communityName: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  role: TResidentRole;
-  phase: string;
-  lotNumber: string;
-  streetName: string;
+  current_password: string;
   password: string;
-  confirmPassword: string;
-  agreeCovenants: boolean;
-  enableGpsTelemetry: boolean;
-}
-
-export interface IAccountActivationResponseData {
-  activationToken: string;
-  email: string;
-  status: TActivationStatus;
-}
-
-export interface IActivationStatusData {
-  _id: string;
-  email: string;
-  status: TActivationStatus;
-  lastCheckedAt: string;
-  communityName: string;
-  phase: string;
-  lotNumber: string;
-}
-
-export interface IUpdateActivationUnitRequest {
-  phase: string;
-  lotNumber: string;
-  streetName: string;
+  password_confirmation: string;
 }

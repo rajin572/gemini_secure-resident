@@ -15,8 +15,11 @@ import {
   ActivationPersonalFormValues,
   ActivationUnitFormValues,
 } from "@/schemas/accountActivation";
-// import { useActivateAccountMutation } from "@/redux/features/auth/authApi";
-// import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import {
+  useGetCommunityListQuery,
+  useResidentRegistrationMutation,
+} from "@/redux/features/auth/authApi";
+import tryCatchWrapper from "@/utils/tryCatchWrapper";
 
 type ActivationFlowStep = ActivationWizardStep | "verify";
 
@@ -26,18 +29,18 @@ const AccountActivation = () => {
 
   const [personalData, setPersonalData] =
     useState<ActivationPersonalFormValues>({
-      communityName: "Phoenix Park Village 1",
+      communityId: "",
       firstName: "",
       lastName: "",
       email: "",
       phone: "",
-      role: "HOMEOWNER",
+      role: "HomeOwner",
     });
 
   const [unitData, setUnitData] = useState<ActivationUnitFormValues>({
-    phase: "Phase 1",
-    lotNumber: "Lot 125",
-    streetName: "Orchid Way",
+    phase: "",
+    lotNumber: "",
+    streetName: "",
   });
 
   const [identityData, setIdentityData] =
@@ -53,46 +56,54 @@ const AccountActivation = () => {
       enableGpsTelemetry: true,
     });
 
-  // TODO: wire to useActivateAccountMutation once the endpoint exists.
-  // const [activateAccount] = useActivateAccountMutation();
+  const { data: communityData } = useGetCommunityListQuery();
+  const communityName =
+    communityData?.data?.find(
+      (community) => String(community.id) === personalData.communityId
+    )?.name ?? "";
+
+  const [residentRegistration, { isLoading }] =
+    useResidentRegistrationMutation();
 
   const handleFinalSubmit = async (
     values: ActivationConfirmationFormValues
   ) => {
     setConfirmationData(values);
 
-    // const formData = new FormData();
-    // formData.append(
-    //   "data",
-    //   JSON.stringify({
-    //     ...personalData,
-    //     ...unitData,
-    //     password: identityData.password,
-    //     confirmPassword: identityData.confirmPassword,
-    //     agreeCovenants: values.agreeCovenants,
-    //     enableGpsTelemetry: Boolean(values.enableGpsTelemetry),
-    //   })
-    // );
-    // identityData.documents?.forEach((doc) => {
-    //   formData.append("documents", doc.file);
-    // });
-    // const res = await tryCatchWrapper(
-    //   activateAccount,
-    //   { body: formData },
-    //   { toastLoadingMessage: "Submitting activation request..." }
-    // );
-    // if (res?.success) {
-    //   setFlowStep("verify");
-    // }
+    const formData = new FormData();
+    formData.append("community_id", personalData.communityId);
+    formData.append("first_name", personalData.firstName);
+    formData.append("last_name", personalData.lastName);
+    formData.append("email", personalData.email);
+    formData.append("phone", personalData.phone);
+    formData.append("resident_type", personalData.role);
+    formData.append("phase", unitData.phase);
+    formData.append("lot_number", unitData.lotNumber);
+    formData.append("street", unitData.streetName);
+    identityData.documents.forEach((doc) => {
+      formData.append("identities[]", doc.file);
+    });
+    formData.append("password", identityData.password);
+    formData.append("password_confirmation", identityData.confirmPassword);
 
-    setFlowStep("verify");
+    const res = await tryCatchWrapper(
+      residentRegistration,
+      { body: formData },
+      { toastLoadingMessage: "Submitting activation request..." }
+    );
+
+    if (res?.meta?.action === "redirect_to_verification") {
+      setFlowStep("verify");
+    } else if (res?.meta?.action === "redirect_to_login") {
+      router("/sign-in", { replace: true });
+    }
   };
 
   if (flowStep === "verify") {
     return (
       <AuthLayout>
         <VerifyNumberView
-          email={personalData.email || "example@gmail.com"}
+          email={personalData.email}
           onBack={() => setFlowStep(4)}
           onVerified={() => router("/account-pending")}
         />
@@ -134,7 +145,7 @@ const AccountActivation = () => {
 
       {flowStep === 2 && (
         <UnitInfoStep
-          communityName={personalData.communityName}
+          communityName={communityName}
           defaultValues={unitData}
           onBack={() => setFlowStep(1)}
           onChangeCommunity={() => setFlowStep(1)}
@@ -161,13 +172,14 @@ const AccountActivation = () => {
           summary={{
             fullName: `${personalData.firstName} ${personalData.lastName}`.trim(),
             role: personalData.role,
-            communityName: personalData.communityName,
+            communityName,
             phase: unitData.phase,
             lotNumber: unitData.lotNumber,
           }}
           defaultValues={confirmationData}
           onBack={() => setFlowStep(3)}
           onSubmit={handleFinalSubmit}
+          isSubmitting={isLoading}
         />
       )}
     </AuthLayout>

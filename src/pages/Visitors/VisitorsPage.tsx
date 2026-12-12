@@ -4,48 +4,46 @@ import VisitorsHeroBanner from "@/Components/Dashboard/Visitors/VisitorsHeroBann
 import VisitorStatsGrid from "@/Components/Dashboard/Visitors/VisitorStatsGrid";
 import VisitorListCard from "@/Components/Dashboard/Visitors/VisitorListCard";
 import {
-  DUMMY_VISITORS,
-  DUMMY_VISITOR_SUMMARY,
-} from "@/Components/Dashboard/Visitors/visitorDummyData";
+  EMPTY_VISITOR_COUNTS,
+  VISITOR_LIST_LIMIT,
+} from "@/Components/Dashboard/Visitors/visitorConstants";
+import { useGetVisitorsQuery } from "@/redux/features/visitor/visitorApi";
 import { VisitorListTab } from "@/types";
-// import { useGetVisitorsQuery } from "@/redux/features/visitor/visitorApi";
-// import { VISITOR_LIST_LIMIT } from "@/Components/Dashboard/Visitors/visitorConstants";
 
 const VisitorsPage = () => {
   const [activeTab, setActiveTab] = useState<VisitorListTab>("all");
   const [currentPage, setCurrentPage] = useState(1);
-  // TODO: change to `const [search, setSearch]` when wiring useGetVisitorsQuery.
-  const [, setSearch] = useState("");
+  const [search, setSearch] = useState("");
 
-  // TODO: wire to useGetVisitorsQuery once the endpoint exists.
-  // const { data, isFetching } = useGetVisitorsQuery(
-  //   {
-  //     page: currentPage,
-  //     limit: VISITOR_LIST_LIMIT,
-  //     searchTerm: search.length > 0 ? search : undefined,
-  //     status: activeTab !== "all" ? activeTab : undefined,
-  //   },
-  //   { refetchOnMountOrArgChange: true }
-  // );
-  // const visitors = data?.data?.data ?? [];
-  // const summary = data?.data?.summary ?? { expected: 0, onSite: 0, departed: 0, expired: 0 };
-  // const total = data?.data?.meta?.total ?? 0;
-  const isFetching = false;
-  const visitors = DUMMY_VISITORS;
-  const summary = DUMMY_VISITOR_SUMMARY;
-  const total = visitors.length;
+  const { data, isFetching } = useGetVisitorsQuery(
+    {
+      page: currentPage,
+      per_page: VISITOR_LIST_LIMIT,
+      tab: activeTab !== "all" ? activeTab : undefined,
+      search: search.length > 0 ? search : undefined,
+    },
+    { refetchOnMountOrArgChange: true }
+  );
+
+  const counts = data?.data?.counts ?? EMPTY_VISITOR_COUNTS;
+  const visitors = data?.data?.visitors;
+
+  const handleTabChange = (tab: VisitorListTab) => {
+    setActiveTab(tab);
+    setCurrentPage(1);
+  };
 
   return (
     <PageWraper className="min-h-0 space-y-5 p-4 sm:p-6 lg:p-8">
       <VisitorsHeroBanner />
-      <VisitorStatsGrid summary={summary} />
+      <VisitorStatsGrid counts={counts} />
       <VisitorListCard
-        visitors={visitors}
-        summary={summary}
-        total={total}
+        visitors={visitors?.data ?? []}
+        counts={counts}
+        total={visitors?.total ?? 0}
         isFetching={isFetching}
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         onSearch={setSearch}
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}

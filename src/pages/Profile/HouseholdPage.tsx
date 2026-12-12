@@ -1,18 +1,21 @@
+import { useState } from "react";
 import PageWraper from "@/Components/ui/CustomUi/PageWraper";
 import ReuseBackLink from "@/Components/ui/CustomUi/ReuseBackLink";
 import ProfileListHeader from "@/Components/Dashboard/Profile/ProfileListHeader";
 import HouseholdMembersList from "@/Components/Dashboard/Profile/HouseholdMembersList";
-import { DUMMY_FAMILY_MEMBERS } from "@/Components/Dashboard/Profile/profileDummyData";
-// import { useGetFamilyMembersQuery } from "@/redux/features/profile/profileApi";
+import useResidentId from "@/hooks/useResidentId";
+import { useGetHouseholdListQuery } from "@/redux/features/profile/profileApi";
+
+const LIMIT = 10;
 
 const HouseholdPage = () => {
-  // TODO: wire to useGetFamilyMembersQuery once the endpoint exists.
-  // const { data, isFetching } = useGetFamilyMembersQuery(undefined, {
-  //   refetchOnMountOrArgChange: true,
-  // });
-  // const members = data?.data ?? [];
-  const isFetching = false;
-  const members = DUMMY_FAMILY_MEMBERS;
+  const residentId = useResidentId();
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const { data, isFetching } = useGetHouseholdListQuery(
+    { resident_id: residentId ?? 0, page: currentPage, per_page: LIMIT },
+    { skip: !residentId, refetchOnMountOrArgChange: true },
+  );
 
   return (
     <PageWraper className="min-h-0 space-y-4 p-4 sm:p-6 lg:p-8">
@@ -25,7 +28,14 @@ const HouseholdPage = () => {
           addTo="/admin/profile/household/add"
         />
       </div>
-      <HouseholdMembersList members={members} isFetching={isFetching} />
+      <HouseholdMembersList
+        members={data?.data?.data ?? []}
+        isFetching={isFetching || !residentId}
+        currentPage={currentPage}
+        setCurrentPage={setCurrentPage}
+        limit={LIMIT}
+        total={data?.data?.total ?? 0}
+      />
     </PageWraper>
   );
 };

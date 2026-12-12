@@ -4,12 +4,12 @@ import { newPassword } from "./changePassword";
 import { FileWithPreview } from "@/Components/ui/CustomUi/ReuseForm/FileUpload";
 
 export const activationPersonalSchema = z.object({
-  communityName: requiredText("Community Name"),
+  communityId: z.string().min(1, "Select your community"),
   firstName: requiredText("First Name"),
   lastName: requiredText("Last Name"),
   email: emailAddress,
   phone: phoneNumber,
-  role: z.enum(["HOMEOWNER", "TENANT"]),
+  role: z.enum(["HomeOwner", "Tenant"]),
 });
 
 export type ActivationPersonalFormValues = z.infer<typeof activationPersonalSchema>;
@@ -26,8 +26,8 @@ export const activationIdentitySchema = z
   .object({
     documents: z
       .array(z.custom<FileWithPreview>())
-      .max(3, "Maximum 3 documents allowed")
-      .optional(),
+      .min(1, "Upload at least one proof of identity")
+      .max(3, "Maximum 3 documents allowed"),
     password: newPassword,
     confirmPassword: z.string().min(1, "Please confirm your password"),
   })

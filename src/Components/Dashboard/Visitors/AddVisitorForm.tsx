@@ -16,20 +16,20 @@ import {
   primaryButtonClass,
 } from "@/Components/Dashboard/shared/formStyles";
 import { addVisitorSchema, AddVisitorFormValues } from "@/schemas/addVisitor";
+import dayjs from "dayjs";
+import { useCreateVisitorMutation } from "@/redux/features/visitor/visitorApi";
+import { toFormData } from "@/utils/authCookies";
+import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
 import VisitorCategoryField from "./VisitorCategoryField";
 import VisitorScheduleFields from "./VisitorScheduleFields";
-import { DUMMY_VISITORS } from "./visitorDummyData";
 import { getDefaultVisitWindow } from "./visitorUtils";
-// import { useCreateVisitorMutation } from "@/redux/features/visitor/visitorApi";
-// import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
-// import { combineDateAndTime } from "./visitorUtils";
 
 const AddVisitorForm = () => {
   const navigate = useNavigate();
   const form = useForm<AddVisitorFormValues>({
     resolver: zodResolver(addVisitorSchema),
     defaultValues: {
-      category: "GUEST",
+      category: "guest",
       fullName: "",
       mobile: "",
       ...getDefaultVisitWindow(),
@@ -38,29 +38,31 @@ const AddVisitorForm = () => {
     },
   });
 
-  // TODO: wire to useCreateVisitorMutation once the endpoint exists.
-  // const [createVisitor] = useCreateVisitorMutation();
+  const [createVisitor, { isLoading }] = useCreateVisitorMutation();
 
-  const handleSubmit = async (_values: AddVisitorFormValues) => {
-    // const res = await tryCatchWrapper(
-    //   createVisitor,
-    //   {
-    //     body: {
-    //       category: _values.category,
-    //       fullName: _values.fullName,
-    //       mobile: _values.mobile || undefined,
-    //       startAt: combineDateAndTime(_values.visitDate, _values.visitTime),
-    //       endAt: combineDateAndTime(_values.endDate, _values.endTime),
-    //       licensePlate: _values.licensePlate || undefined,
-    //       notes: _values.notes || undefined,
-    //     },
-    //   },
-    //   { toastLoadingMessage: "Generating gate pass..." }
-    // );
-    // if (res?.success) {
-    //   navigate(`/admin/visitors/${res.data._id}/pass`);
-    // }
-    navigate(`/admin/visitors/${DUMMY_VISITORS[0]._id}/pass`);
+  const handleSubmit = async (values: AddVisitorFormValues) => {
+    const body = toFormData({
+      category: values.category,
+      full_name: values.fullName,
+      visit_date: dayjs(values.visitDate).format("YYYY-MM-DD"),
+      visit_time: dayjs(values.visitTime).format("HH:mm"),
+      end_date: dayjs(values.endDate).format("YYYY-MM-DD"),
+      end_time: dayjs(values.endTime).format("HH:mm"),
+      phone: values.mobile || undefined,
+      vehicle_license_plate: values.licensePlate || undefined,
+      notes_for_guard: values.notes || undefined,
+    });
+
+    const res = await tryCatchWrapper(
+      createVisitor,
+      { body },
+      { toastLoadingMessage: "Generating gate pass..." }
+    );
+    if (res?.success) {
+      navigate(
+        res.data?.id ? `/admin/visitors/${res.data.id}/pass` : "/admin/visitors"
+      );
+    }
   };
 
   return (
@@ -121,7 +123,7 @@ const AddVisitorForm = () => {
             inputClassName={lightTextareaClass}
           />
 
-          <Button type="submit" className={primaryButtonClass}>
+          <Button type="submit" disabled={isLoading} className={primaryButtonClass}>
             Generate Encrypted QR Gate Pass
           </Button>
         </FieldGroup>

@@ -1,22 +1,24 @@
 import { useSyncExternalStore } from "react";
-import Cookies from "js-cookie";
 import { decodedToken } from "../utils/jwt";
+import { getAccessToken, TOKEN_UPDATED_EVENT } from "../utils/authCookies";
 import { IJwtPayload } from "../types";
-
-export const TOKEN_UPDATED_EVENT = "gemini_secure_community_accessToken_updated";
 
 const subscribe = (callback: () => void) => {
   window.addEventListener(TOKEN_UPDATED_EVENT, callback);
   return () => window.removeEventListener(TOKEN_UPDATED_EVENT, callback);
 };
 
-const getSnapshot = () => Cookies.get("gemini_secure_community_accessToken") ?? null;
+const getSnapshot = () => getAccessToken() ?? null;
 
 const useUserData = (): IJwtPayload | null => {
   const token = useSyncExternalStore(subscribe, getSnapshot);
 
   if (!token) return null;
-  return decodedToken(token) as IJwtPayload | null;
+  try {
+    return decodedToken(token) as IJwtPayload;
+  } catch {
+    return null;
+  }
 };
 
 export default useUserData;

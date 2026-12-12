@@ -1,12 +1,11 @@
 import {
-  CircleAlert,
   CircleCheck,
   Clock,
   LucideIcon,
   Wrench,
 } from "lucide-react";
 import {
-  IMaintenanceSummary,
+  IMaintenanceCounts,
   MaintenancePriority,
   MaintenanceStatus,
   MaintenanceTab,
@@ -18,19 +17,19 @@ export const MAINTENANCE_STATUS_META: Record<
   MaintenanceStatus,
   { label: string; className: string }
 > = {
-  PENDING: {
+  pending: {
     label: "Pending",
     className: "border-slate-200 bg-slate-100 text-black",
   },
-  IN_PROGRESS: {
+  in_progress: {
     label: "In Progress",
     className: "border-amber-200 bg-amber-50 text-amber-700",
   },
-  COMPLETED: {
+  completed: {
     label: "Completed",
     className: "border-emerald-200 bg-emerald-50 text-emerald-700",
   },
-  REQUIRES_ACTION: {
+  requires_action: {
     label: "Requires Action",
     className: "border-red-200 bg-red-50 text-red-600",
   },
@@ -38,13 +37,12 @@ export const MAINTENANCE_STATUS_META: Record<
 
 export const MAINTENANCE_TABS: Array<{ value: MaintenanceTab; label: string }> = [
   { value: "all", label: "All Requests" },
-  { value: "in-progress", label: "In Progress" },
+  { value: "in_progress", label: "In Progress" },
   { value: "completed", label: "Completed" },
-  { value: "requires-action", label: "Requires Action" },
 ];
 
 export const MAINTENANCE_STAT_CARDS: Array<{
-  key: keyof IMaintenanceSummary;
+  key: keyof IMaintenanceCounts;
   label: string;
   icon: LucideIcon;
   iconClassName: string;
@@ -56,7 +54,7 @@ export const MAINTENANCE_STAT_CARDS: Array<{
     iconClassName: "bg-slate-100 text-black",
   },
   {
-    key: "inProgress",
+    key: "in_progress",
     label: "In Progress",
     icon: Wrench,
     iconClassName: "bg-amber-50 text-amber-600",
@@ -66,12 +64,6 @@ export const MAINTENANCE_STAT_CARDS: Array<{
     label: "Completed",
     icon: CircleCheck,
     iconClassName: "bg-emerald-50 text-emerald-600",
-  },
-  {
-    key: "requiresAction",
-    label: "Requires Action",
-    icon: CircleAlert,
-    iconClassName: "bg-red-50 text-red-500",
   },
 ];
 
@@ -90,10 +82,10 @@ export const MAINTENANCE_PRIORITY_OPTIONS: Array<{
   value: MaintenancePriority;
   label: string;
 }> = [
-  { value: "LOW", label: "Low" },
-  { value: "MEDIUM", label: "Medium" },
-  { value: "HIGH", label: "High" },
-  { value: "CRITICAL", label: "Critical" },
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
+  { value: "critical", label: "Critical" },
 ];
 
 export const MANAGEMENT_PHONE = "+18765550100";

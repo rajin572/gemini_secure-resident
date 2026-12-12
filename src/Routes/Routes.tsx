@@ -16,24 +16,19 @@ import AccountActivation from "@/pages/Auth/AccountActivation";
 import AccountPending from "@/pages/Auth/AccountPending";
 import AccountActivated from "@/pages/Auth/AccountActivated";
 import NotFound from "@/Components/ui/CustomUi/NotFound/NotFound";
-// import useUserData from "@/hooks/useUserData";
+import useUserData from "@/hooks/useUserData";
+import { RESIDENT_ROLE } from "@/utils/authCookies";
 import ProtectedRoute from "./ProtectedRoute";
 
 // eslint-disable-next-line react-refresh/only-export-components
 function AuthRedirect() {
-  // const user = useUserData();
+  const user = useUserData();
   const navigate = useNavigate();
+  const isResident = user?.role === RESIDENT_ROLE;
 
   useEffect(() => {
-    // if (user && user.role === "admin") {
-    //   navigate(`/${user.role}/overview`, {
-    //     replace: true,
-    //   });
-    // } else {
-    //   navigate("/sign-in", { replace: true });
-    // }
-    navigate("/admin/overview", { replace: true });
-  }, [navigate]);
+    navigate(isResident ? "/admin/overview" : "/sign-in", { replace: true });
+  }, [navigate, isResident]);
 
   return <Loading />;
 }
@@ -67,7 +62,7 @@ const router: RouteObject[] = [
   {
     path: "/admin",
     element: (
-      <ProtectedRoute role="admin">
+      <ProtectedRoute role={RESIDENT_ROLE}>
         <DashboardLayout />
       </ProtectedRoute>
     ),

@@ -1,7 +1,10 @@
 import { ReactNode } from "react";
 import { IVisitor } from "@/types";
-import { VISITOR_CATEGORY_LABEL } from "./visitorConstants";
-import { formatVehicleLabel, formatVisitWindow } from "./visitorUtils";
+import {
+  formatVehicleLabel,
+  formatVisitorCategory,
+  formatVisitWindow,
+} from "./visitorUtils";
 
 interface PassFieldProps {
   label: string;
@@ -29,21 +32,23 @@ const VisitorPassDetails = ({ visitor }: VisitorPassDetailsProps) => {
         label="Visitor Name"
         valueClassName="text-lg font-semibold text-black"
       >
-        {visitor.fullName}
+        {visitor.full_name}
       </PassField>
 
       <div className="grid grid-cols-2 gap-4">
         <PassField label="Visitor Type">
-          {VISITOR_CATEGORY_LABEL[visitor.category]}
+          {formatVisitorCategory(visitor)}
         </PassField>
-        <PassField label="Pass ID">#{visitor.passId}</PassField>
+        <PassField label="Pass ID">{visitor.pass_number}</PassField>
       </div>
 
       <PassField label="Vehicle">{formatVehicleLabel(visitor)}</PassField>
       <PassField label="Date & Time">
-        {formatVisitWindow(visitor.startAt, visitor.endAt)}
+        {formatVisitWindow(visitor)}
       </PassField>
-      <PassField label="Purpose">{visitor.purpose}</PassField>
+      {visitor.notes_for_guard && (
+        <PassField label="Purpose">{visitor.notes_for_guard}</PassField>
+      )}
     </dl>
   );
 };

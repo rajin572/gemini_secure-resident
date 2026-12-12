@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight,
   Bell,
   Calendar,
   CreditCard,
@@ -10,6 +9,7 @@ import {
 } from "lucide-react";
 import { AllImages } from "@/assets/AllImages";
 import PortalOverviewModal from "@/Components/Auth/PortalOverviewModal";
+import BrandLogo from "@/Components/Shared/BrandLogo";
 
 const HERO_FEATURES = [
   {
@@ -58,16 +58,8 @@ const AuthHeroPanel = () => {
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#040e20]/85 via-[#040e20]/45 to-transparent" />
 
       <header className="relative z-10 flex items-center justify-between">
-        <Link
-          to="/sign-in"
-          className="inline-flex rounded-2xl border border-white/15 bg-[#050d1d] shadow-lg shadow-black/50 overflow-hidden size-[74px] sm:size-[82px]"
-          aria-label="GeminiSecure Resident"
-        >
-          <img
-            src={AllImages.geminiSecureLogo}
-            alt="GeminiSecure Resident"
-            className="h-full w-full object-cover scale-[1.2]"
-          />
+        <Link to="/sign-in" aria-label="GeminiSecure Resident">
+          <BrandLogo />
         </Link>
 
         <button
@@ -113,17 +105,8 @@ const AuthHeroPanel = () => {
           })}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs">
-          <span className="text-[#8d9eb8]">
-            24/7 Gatehouse Intercom &amp; Guard Dispatch
-          </span>
-          <Link
-            to="/admin/overview"
-            className="inline-flex items-center gap-1 font-medium text-[#3b82f6] hover:text-[#60a5fa] transition-colors"
-          >
-            Enter Demo Portal (Lot 125)
-            <ArrowRight className="size-3.5" />
-          </Link>
+        <footer className="border-t border-white/10 pt-5 text-xs text-[#8d9eb8]">
+          24/7 Gatehouse Intercom &amp; Guard Dispatch
         </footer>
       </div>
 

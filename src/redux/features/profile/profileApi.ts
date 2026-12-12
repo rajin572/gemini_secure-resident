@@ -1,186 +1,175 @@
 import {
-  IGetAppSettingsResponse,
-  IGetEmergencyContactResponse,
-  IGetEmergencyContactsResponse,
-  IGetFamilyMemberResponse,
-  IGetFamilyMembersResponse,
-  IGetHelpCenterResponse,
-  IGetProfileResponse,
-  IGetVehicleResponse,
-  IGetVehiclesResponse,
-  IUpdateAppSettingsPayload,
+  IAuthApiResponse,
+  IGetEmergencyContactDetailsResponse,
+  IGetEmergencyContactListResponse,
+  IGetFaqsResponse,
+  IGetResidentHouseholdDetailsResponse,
+  IGetResidentHouseholdListResponse,
+  IGetVehicleDetailsResponse,
+  IGetVehicleListResponse,
+  IProfileListArgs,
 } from "@/types";
 import { baseApi } from "../../api/baseApi";
 import { tagTypes } from "../../tagTypes";
 
+type FormBody = { body: FormData };
+type IdParams = { params: { id: number } };
+
 const profileApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getProfile: builder.query<IGetProfileResponse, void>({
-      query: () => ({ url: "/profile", method: "GET" }),
-      providesTags: [tagTypes.profile],
+    updateProfile: builder.mutation<IAuthApiResponse, FormBody>({
+      query: ({ body }) => ({
+        url: "/v1/auth/resident-profile-update",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: [tagTypes.auth],
     }),
 
-    updateProfile: builder.mutation<unknown, { body: FormData }>({
-      query: ({ body }) => ({ url: "/profile", method: "PATCH", body }),
-      invalidatesTags: [tagTypes.profile],
+    updateAvatar: builder.mutation<IAuthApiResponse, FormBody>({
+      query: ({ body }) => ({ url: "/v1/profile/avatar", method: "POST", body }),
+      invalidatesTags: [tagTypes.auth],
     }),
 
-    getFamilyMembers: builder.query<IGetFamilyMembersResponse, void>({
-      query: () => ({ url: "/profile/household", method: "GET" }),
+    getHouseholdList: builder.query<IGetResidentHouseholdListResponse, IProfileListArgs>({
+      query: (params) => ({ url: "/v1/households", method: "GET", params }),
       providesTags: [tagTypes.familyMember],
     }),
 
-    getFamilyMemberDetails: builder.query<IGetFamilyMemberResponse, string>({
-      query: (id) => ({ url: `/profile/household/${id}`, method: "GET" }),
+    getHouseholdDetails: builder.query<IGetResidentHouseholdDetailsResponse, string>({
+      query: (id) => ({ url: `/v1/households/${id}`, method: "GET" }),
       providesTags: [tagTypes.familyMember],
     }),
 
-    createFamilyMember: builder.mutation<unknown, { body: FormData }>({
-      query: ({ body }) => ({ url: "/profile/household", method: "POST", body }),
-      invalidatesTags: [tagTypes.familyMember, tagTypes.profile],
+    createHousehold: builder.mutation<IAuthApiResponse, FormBody>({
+      query: ({ body }) => ({ url: "/v1/households", method: "POST", body }),
+      invalidatesTags: [tagTypes.familyMember],
     }),
 
-    updateFamilyMember: builder.mutation<
-      unknown,
-      { params: { id: string }; body: FormData }
-    >({
+    // Laravel reads multipart bodies only on POST, so updates are POST + `_method=PUT` in the body.
+    updateHousehold: builder.mutation<IAuthApiResponse, FormBody & IdParams>({
       query: ({ params, body }) => ({
-        url: `/profile/household/${params.id}`,
-        method: "PATCH",
+        url: `/v1/households/${params.id}`,
+        method: "POST",
         body,
       }),
       invalidatesTags: [tagTypes.familyMember],
     }),
 
-    deleteFamilyMember: builder.mutation<unknown, { params: { id: string } }>({
+    deleteHousehold: builder.mutation<IAuthApiResponse, IdParams>({
       query: ({ params }) => ({
-        url: `/profile/household/${params.id}`,
+        url: `/v1/households/${params.id}`,
         method: "DELETE",
       }),
-      invalidatesTags: [tagTypes.familyMember, tagTypes.profile],
+      invalidatesTags: [tagTypes.familyMember],
     }),
 
-    getVehicles: builder.query<IGetVehiclesResponse, void>({
-      query: () => ({ url: "/profile/vehicles", method: "GET" }),
+    getVehicleList: builder.query<IGetVehicleListResponse, IProfileListArgs>({
+      query: (params) => ({ url: "/v1/vehicles", method: "GET", params }),
       providesTags: [tagTypes.vehicle],
     }),
 
-    getVehicleDetails: builder.query<IGetVehicleResponse, string>({
-      query: (id) => ({ url: `/profile/vehicles/${id}`, method: "GET" }),
+    getVehicleDetails: builder.query<IGetVehicleDetailsResponse, string>({
+      query: (id) => ({ url: `/v1/vehicles/${id}`, method: "GET" }),
       providesTags: [tagTypes.vehicle],
     }),
 
-    createVehicle: builder.mutation<unknown, { body: FormData }>({
-      query: ({ body }) => ({ url: "/profile/vehicles", method: "POST", body }),
-      invalidatesTags: [tagTypes.vehicle, tagTypes.profile],
+    createVehicle: builder.mutation<IAuthApiResponse, FormBody>({
+      query: ({ body }) => ({ url: "/v1/vehicles", method: "POST", body }),
+      invalidatesTags: [tagTypes.vehicle],
     }),
 
-    updateVehicle: builder.mutation<
-      unknown,
-      { params: { id: string }; body: FormData }
-    >({
+    updateVehicle: builder.mutation<IAuthApiResponse, FormBody & IdParams>({
       query: ({ params, body }) => ({
-        url: `/profile/vehicles/${params.id}`,
-        method: "PATCH",
+        url: `/v1/vehicles/${params.id}`,
+        method: "POST",
         body,
       }),
       invalidatesTags: [tagTypes.vehicle],
     }),
 
-    deleteVehicle: builder.mutation<unknown, { params: { id: string } }>({
+    deleteVehicle: builder.mutation<IAuthApiResponse, IdParams>({
       query: ({ params }) => ({
-        url: `/profile/vehicles/${params.id}`,
+        url: `/v1/vehicles/${params.id}`,
         method: "DELETE",
       }),
-      invalidatesTags: [tagTypes.vehicle, tagTypes.profile],
+      invalidatesTags: [tagTypes.vehicle],
     }),
 
-    getEmergencyContacts: builder.query<IGetEmergencyContactsResponse, void>({
-      query: () => ({ url: "/profile/emergency-contacts", method: "GET" }),
-      providesTags: [tagTypes.emergencyContact],
-    }),
-
-    getEmergencyContactDetails: builder.query<IGetEmergencyContactResponse, string>({
-      query: (id) => ({ url: `/profile/emergency-contacts/${id}`, method: "GET" }),
-      providesTags: [tagTypes.emergencyContact],
-    }),
-
-    createEmergencyContact: builder.mutation<unknown, { body: FormData }>({
-      query: ({ body }) => ({
-        url: "/profile/emergency-contacts",
-        method: "POST",
-        body,
-      }),
-      invalidatesTags: [tagTypes.emergencyContact, tagTypes.profile],
-    }),
-
-    updateEmergencyContact: builder.mutation<
-      unknown,
-      { params: { id: string }; body: FormData }
+    getEmergencyContactList: builder.query<
+      IGetEmergencyContactListResponse,
+      IProfileListArgs
     >({
-      query: ({ params, body }) => ({
-        url: `/profile/emergency-contacts/${params.id}`,
-        method: "PATCH",
+      query: (params) => ({
+        url: "/v1/emergency-contacts",
+        method: "GET",
+        params,
+      }),
+      providesTags: [tagTypes.emergencyContact],
+    }),
+
+    getEmergencyContactDetails: builder.query<
+      IGetEmergencyContactDetailsResponse,
+      string
+    >({
+      query: (id) => ({ url: `/v1/emergency-contacts/${id}`, method: "GET" }),
+      providesTags: [tagTypes.emergencyContact],
+    }),
+
+    createEmergencyContact: builder.mutation<IAuthApiResponse, FormBody>({
+      query: ({ body }) => ({
+        url: "/v1/emergency-contacts",
+        method: "POST",
         body,
       }),
       invalidatesTags: [tagTypes.emergencyContact],
     }),
 
-    deleteEmergencyContact: builder.mutation<unknown, { params: { id: string } }>({
+    updateEmergencyContact: builder.mutation<
+      IAuthApiResponse,
+      FormBody & IdParams
+    >({
+      query: ({ params, body }) => ({
+        url: `/v1/emergency-contacts/${params.id}`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: [tagTypes.emergencyContact],
+    }),
+
+    deleteEmergencyContact: builder.mutation<IAuthApiResponse, IdParams>({
       query: ({ params }) => ({
-        url: `/profile/emergency-contacts/${params.id}`,
+        url: `/v1/emergency-contacts/${params.id}`,
         method: "DELETE",
       }),
-      invalidatesTags: [tagTypes.emergencyContact, tagTypes.profile],
+      invalidatesTags: [tagTypes.emergencyContact],
     }),
 
-    getAppSettings: builder.query<IGetAppSettingsResponse, void>({
-      query: () => ({ url: "/profile/settings", method: "GET" }),
-      providesTags: [tagTypes.appSettings],
-    }),
-
-    updateAppSettings: builder.mutation<unknown, { body: IUpdateAppSettingsPayload }>({
-      query: ({ body }) => ({ url: "/profile/settings", method: "PATCH", body }),
-      invalidatesTags: [tagTypes.appSettings],
-    }),
-
-    forceOfflineSync: builder.mutation<unknown, void>({
-      query: () => ({ url: "/profile/settings/sync", method: "POST" }),
-      invalidatesTags: [tagTypes.appSettings],
-    }),
-
-    getHelpCenter: builder.query<IGetHelpCenterResponse, { searchTerm?: string } | void>({
-      query: (params) => ({
-        url: "/help",
-        method: "GET",
-        params: { searchParams: params?.searchTerm },
-      }),
+    getFaqs: builder.query<IGetFaqsResponse, void>({
+      query: () => ({ url: "/v1/faqs", method: "GET" }),
       providesTags: [tagTypes.helpCenter],
     }),
   }),
 });
 
 export const {
-  useGetProfileQuery,
   useUpdateProfileMutation,
-  useGetFamilyMembersQuery,
-  useGetFamilyMemberDetailsQuery,
-  useCreateFamilyMemberMutation,
-  useUpdateFamilyMemberMutation,
-  useDeleteFamilyMemberMutation,
-  useGetVehiclesQuery,
+  useUpdateAvatarMutation,
+  useGetHouseholdListQuery,
+  useGetHouseholdDetailsQuery,
+  useCreateHouseholdMutation,
+  useUpdateHouseholdMutation,
+  useDeleteHouseholdMutation,
+  useGetVehicleListQuery,
   useGetVehicleDetailsQuery,
   useCreateVehicleMutation,
   useUpdateVehicleMutation,
   useDeleteVehicleMutation,
-  useGetEmergencyContactsQuery,
+  useGetEmergencyContactListQuery,
   useGetEmergencyContactDetailsQuery,
   useCreateEmergencyContactMutation,
   useUpdateEmergencyContactMutation,
   useDeleteEmergencyContactMutation,
-  useGetAppSettingsQuery,
-  useUpdateAppSettingsMutation,
-  useForceOfflineSyncMutation,
-  useGetHelpCenterQuery,
+  useGetFaqsQuery,
 } = profileApi;
 export default profileApi;

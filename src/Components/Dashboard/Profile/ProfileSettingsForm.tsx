@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Fingerprint, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/Components/ui/button";
 import {
@@ -7,89 +7,43 @@ import {
   ReuseableForm,
 } from "@/Components/ui/CustomUi/ReuseForm/Form";
 import { AppSettingsFormValues } from "@/schemas/profile";
-import { IAppSettings } from "@/types";
+import { PanicHoldSeconds } from "@/types";
+import {
+  getPanicHoldSeconds,
+  setPanicHoldSeconds,
+} from "@/utils/panicHoldSetting";
 import SettingsChoiceField from "./SettingsChoiceField";
 import { SettingRow, SettingsSection } from "./SettingsSection";
-import { CURRENCY_OPTIONS, PANIC_HOLD_OPTIONS } from "./profileConstants";
-// import { useForceOfflineSyncMutation, useUpdateAppSettingsMutation } from "@/redux/features/profile/profileApi";
-// import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
-
-interface ProfileSettingsFormProps {
-  settings: IAppSettings;
-}
+import { PANIC_HOLD_OPTIONS } from "./profileConstants";
 
 const SWITCH_CLASS =
   "h-7 w-12 data-[state=checked]:bg-[#155dfc] data-[state=unchecked]:bg-slate-300 [&_[data-slot=switch-thumb]]:size-6 [&_[data-slot=switch-thumb]]:bg-white";
 
-const ProfileSettingsForm = ({ settings }: ProfileSettingsFormProps) => {
+// Settings have no backend: the panic hold duration is a device preference kept in localStorage.
+const ProfileSettingsForm = () => {
   const form = useForm<AppSettingsFormValues>({
     defaultValues: {
-      biometricEnabled: settings.biometricEnabled,
-      panicHoldSeconds: settings.panicHoldSeconds,
-      currency: settings.currency,
-      offlineSyncEnabled: settings.offlineSyncEnabled,
+      panicHoldSeconds: getPanicHoldSeconds(),
+      offlineSyncEnabled: false,
     },
   });
-
-  // TODO: wire to useUpdateAppSettingsMutation and useForceOfflineSyncMutation once the endpoints exist.
-  // const [updateSettings] = useUpdateAppSettingsMutation();
-  // const [forceSync] = useForceOfflineSyncMutation();
-
-  const handleSettingChange = async (_values: Partial<AppSettingsFormValues>) => {
-    // await tryCatchWrapper(
-    //   updateSettings,
-    //   { body: _values },
-    //   { toastLoadingMessage: "Saving setting..." }
-    // );
-  };
-
-  const handleForceSync = async () => {
-    // await tryCatchWrapper(forceSync, undefined, {
-    //   toastLoadingMessage: "Syncing offline data...",
-    // });
-  };
+  const panicHoldSeconds = form.watch("panicHoldSeconds");
 
   useEffect(() => {
-    const subscription = form.watch((values, { name }) => {
-      if (name) handleSettingChange({ [name]: values[name] });
-    });
-    return () => subscription.unsubscribe();
-  }, [form]);
+    setPanicHoldSeconds(panicHoldSeconds as PanicHoldSeconds);
+  }, [panicHoldSeconds]);
 
   return (
     <ReuseableForm form={form} id="profile-settings-form" className="max-w-3xl space-y-4">
       <SettingsSection title="Security & Authentication">
         <SettingRow
-          title="Biometric Sign In (Face ID)"
-          description="Quick authentication via device secure enclave"
-          icon={<Fingerprint className="size-5 shrink-0 text-[#155dfc]" />}
-        >
-          <FormSwitch
-            control={form.control}
-            name="biometricEnabled"
-            switchClassName={SWITCH_CLASS}
-          />
-        </SettingRow>
-        <SettingRow
           title="Emergency Panic Hold Duration"
-          description="2.5 Seconds (Prevents accidental triggers)"
+          description={`${panicHoldSeconds} Seconds (Prevents accidental triggers)`}
         >
           <SettingsChoiceField
             control={form.control}
             name="panicHoldSeconds"
             options={PANIC_HOLD_OPTIONS}
-            variant="chips"
-          />
-        </SettingRow>
-        <SettingRow
-          title="Display Currency"
-          description="Jamaican Dollars (JMD) or US Dollars (USD)"
-        >
-          <SettingsChoiceField
-            control={form.control}
-            name="currency"
-            options={CURRENCY_OPTIONS}
-            variant="segmented"
           />
         </SettingRow>
       </SettingsSection>
@@ -105,11 +59,10 @@ const ProfileSettingsForm = ({ settings }: ProfileSettingsFormProps) => {
             switchClassName={SWITCH_CLASS}
           />
         </SettingRow>
-        <SettingRow title={`Last Sync Time: ${settings.lastSyncLabel}`} compact>
+        <SettingRow title="Last Sync Time: Just now" compact>
           <Button
             type="button"
             variant="outline"
-            onClick={handleForceSync}
             className="h-9 rounded-md border-slate-200 bg-white px-4 text-sm font-medium text-black shadow-none hover:bg-slate-50 hover:text-black"
           >
             <RefreshCw className="size-4" />

@@ -5,11 +5,10 @@ import AuthOtpInput from "@/Components/Auth/AuthOtpInput";
 import { authButtonClassName } from "@/Components/Shared/AuthLayout";
 import { Button } from "@/Components/ui/button";
 import { OTP_LENGTH, otpSchema } from "@/schemas/otp";
-// import {
-//   useVerifyActivationOtpMutation,
-//   useResendForgetOTPMutation,
-// } from "@/redux/features/auth/authApi";
-// import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import { useVerifyOtpMutation } from "@/redux/features/auth/authApi";
+import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import { setAuthTokens } from "@/utils/authCookies";
+import { IAuthTokenData } from "@/types";
 
 interface VerifyNumberViewProps {
   email: string;
@@ -22,11 +21,8 @@ const VerifyNumberView = ({
   onBack,
   onVerified,
 }: VerifyNumberViewProps) => {
-  const [otp, setOtp] = useState("482915");
-
-  // TODO: wire to useVerifyActivationOtpMutation & useResendForgetOTPMutation once endpoints exist.
-  // const [verifyActivationOtp] = useVerifyActivationOtpMutation();
-  // const [resendOtp] = useResendForgetOTPMutation();
+  const [otp, setOtp] = useState("");
+  const [verifyOtp, { isLoading }] = useVerifyOtpMutation();
 
   const handleVerify = async () => {
     const parsed = otpSchema.safeParse({ otp });
@@ -35,24 +31,15 @@ const VerifyNumberView = ({
       return;
     }
 
-    // const res = await tryCatchWrapper(
-    //   verifyActivationOtp,
-    //   { body: { otp: parsed.data.otp, email } },
-    //   { toastLoadingMessage: "Verifying code..." }
-    // );
-    // if (res?.success) {
-    //   onVerified();
-    // }
-    onVerified();
-  };
+    const res = await tryCatchWrapper(
+      verifyOtp,
+      { body: { email, otp: parsed.data.otp, action: "verify_email" } },
+      { toastLoadingMessage: "Verifying code..." }
+    );
+    if (!res?.success) return;
 
-  const handleResend = async () => {
-    // await tryCatchWrapper(
-    //   resendOtp,
-    //   { body: { purpose: "account-activation", email } },
-    //   { toastLoadingMessage: "Resending code..." }
-    // );
-    toast.success("Verification code resent");
+    setAuthTokens(res.data as IAuthTokenData, true);
+    onVerified();
   };
 
   return (
@@ -73,17 +60,18 @@ const VerifyNumberView = ({
         <p className="mt-1.5 text-xs sm:text-sm text-[#8ea1be]">
           Enter the {OTP_LENGTH}-digit code we sent to{" "}
           <span className="text-white font-medium">
-            {email || "example@gmail.com"}
+            {email}
           </span>
         </p>
       </div>
 
-      <AuthOtpInput value={otp} onChange={setOtp} onResend={handleResend} />
+      <AuthOtpInput value={otp} onChange={setOtp} />
 
       <Button
         type="button"
         onClick={handleVerify}
         className={authButtonClassName}
+        disabled={isLoading}
       >
         Verify
       </Button>

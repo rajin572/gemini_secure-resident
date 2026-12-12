@@ -1,6 +1,5 @@
 import { LogOut } from "lucide-react";
-import Cookies from "js-cookie";
-import { useNavigate } from "react-router-dom";
+import useLogout from "@/hooks/useLogout";
 import ReuseHeroBanner from "@/Components/ui/CustomUi/ReuseHeroBanner";
 
 interface ProfileHeroBannerProps {
@@ -8,12 +7,7 @@ interface ProfileHeroBannerProps {
 }
 
 const ProfileHeroBanner = ({ lotLabel }: ProfileHeroBannerProps) => {
-  const navigate = useNavigate();
-
-  const handleSignOut = () => {
-    Cookies.remove("gemini_secure_community_accessToken");
-    navigate("/sign-in", { replace: true });
-  };
+  const { handleLogout: handleSignOut } = useLogout();
 
   return (
     <ReuseHeroBanner
@@ -21,9 +15,11 @@ const ProfileHeroBanner = ({ lotLabel }: ProfileHeroBannerProps) => {
       description="View and manage your personal information"
       action={
         <div className="flex items-center gap-3">
-          <span className="inline-flex rounded-md bg-white px-3 py-2 text-xs font-semibold text-black">
-            {lotLabel}
-          </span>
+          {lotLabel && (
+            <span className="inline-flex rounded-md bg-white px-3 py-2 text-xs font-semibold text-black">
+              {lotLabel}
+            </span>
+          )}
           <button
             type="button"
             onClick={handleSignOut}

@@ -2,12 +2,12 @@ import ReuseCard from "@/Components/ui/CustomUi/ReuseCard";
 import ReuseSearchInput from "@/Components/ui/CustomUi/ReuseForm/ReuseSearchInput";
 import ReuseTabs from "@/Components/ui/CustomUi/ReuseTabs";
 import SpinLoader from "@/Components/ui/CustomUi/SpinLoader";
-import { IMaintenanceTicket, MaintenanceTab } from "@/types";
+import { IMaintenanceRequest, MaintenanceTab } from "@/types";
 import MaintenanceTable from "./MaintenanceTable";
 import { MAINTENANCE_TABS } from "./maintenanceConstants";
 
 interface MaintenanceListCardProps {
-  tickets: IMaintenanceTicket[];
+  tickets: IMaintenanceRequest[];
   total: number;
   isFetching: boolean;
   activeTab: MaintenanceTab;
@@ -53,6 +53,10 @@ const MaintenanceListCard = ({
         {isFetching ? (
           <div className="flex justify-center py-20">
             <SpinLoader />
+          </div>
+        ) : tickets.length === 0 ? (
+          <div className="py-10 text-center text-sm text-slate-500">
+            No maintenance requests found.
           </div>
         ) : (
           <MaintenanceTable

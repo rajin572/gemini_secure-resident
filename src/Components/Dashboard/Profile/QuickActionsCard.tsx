@@ -1,14 +1,13 @@
 import { Link } from "react-router-dom";
 import ReuseCard from "@/Components/ui/CustomUi/ReuseCard";
 import { cn } from "@/lib/utils";
-import { IResidentProfile } from "@/types";
-import { PROFILE_QUICK_ACTIONS } from "./profileConstants";
+import { IQuickActionContext, PROFILE_QUICK_ACTIONS } from "./profileConstants";
 
 interface QuickActionsCardProps {
-  profile: IResidentProfile;
+  context: IQuickActionContext;
 }
 
-const QuickActionsCard = ({ profile }: QuickActionsCardProps) => {
+const QuickActionsCard = ({ context }: QuickActionsCardProps) => {
   return (
     <ReuseCard className="p-5 sm:p-6">
       <h3 className="text-sm font-semibold uppercase tracking-wide text-black">
@@ -36,7 +35,7 @@ const QuickActionsCard = ({ profile }: QuickActionsCardProps) => {
                   {action.title}
                 </span>
                 <span className="block text-xs text-black">
-                  {action.getSubtitle(profile)}
+                  {action.getSubtitle(context)}
                 </span>
               </span>
             </Link>

@@ -1,29 +1,29 @@
 import { useParams } from "react-router-dom";
 import PageWraper from "@/Components/ui/CustomUi/PageWraper";
 import ReuseBackLink from "@/Components/ui/CustomUi/ReuseBackLink";
+import SpinLoader from "@/Components/ui/CustomUi/SpinLoader";
 import VehicleForm from "@/Components/Dashboard/Profile/VehicleForm";
-import { getDummyVehicle } from "@/Components/Dashboard/Profile/profileDummyData";
-// import { useGetVehicleDetailsQuery } from "@/redux/features/profile/profileApi";
-// import SpinLoader from "@/Components/ui/CustomUi/SpinLoader";
+import { useGetVehicleDetailsQuery } from "@/redux/features/profile/profileApi";
 
 const VehicleFormPage = () => {
   const { vehicleId } = useParams<{ vehicleId: string }>();
 
-  // TODO: wire to useGetVehicleDetailsQuery once the endpoint exists.
-  // const { data, isFetching } = useGetVehicleDetailsQuery(vehicleId ?? "", {
-  //   skip: !vehicleId,
-  //   refetchOnMountOrArgChange: true,
-  // });
-  // if (vehicleId && (isFetching || !data?.data)) {
-  //   return <div className="flex justify-center py-20"><SpinLoader /></div>;
-  // }
-  // const vehicle = data?.data;
-  const vehicle = getDummyVehicle(vehicleId);
+  const { data, isFetching } = useGetVehicleDetailsQuery(vehicleId ?? "", {
+    skip: !vehicleId,
+    refetchOnMountOrArgChange: true,
+  });
+  const vehicle = data?.data;
 
   return (
     <PageWraper className="min-h-0 space-y-5 p-4 sm:p-6 lg:p-8">
       <ReuseBackLink to="/admin/profile/vehicles" label="Back to My Profile" />
-      <VehicleForm key={vehicle?._id ?? "new"} vehicle={vehicle} />
+      {vehicleId && (isFetching || !vehicle) ? (
+        <div className="flex justify-center py-20">
+          <SpinLoader />
+        </div>
+      ) : (
+        <VehicleForm key={vehicle?.id ?? "new"} vehicle={vehicle} />
+      )}
     </PageWraper>
   );
 };

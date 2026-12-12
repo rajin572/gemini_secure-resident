@@ -19,10 +19,15 @@ import ReuseableForm from "@/Components/ui/CustomUi/ReuseForm/ReuseableForm";
 import { FieldGroup } from "@/Components/ui/field";
 import useUserData from "@/hooks/useUserData";
 import { signInSchema, SignInFormValues } from "@/schemas/signIn";
-// import { useLoginMutation } from "@/redux/features/auth/authApi";
-// import tryCatchWrapper from "@/utils/tryCatchWrapper";
-// import Cookies from "js-cookie";
-// import { toast } from "sonner";
+import { useLoginMutation } from "@/redux/features/auth/authApi";
+import tryCatchWrapper from "@/utils/tryCatchWrapper";
+import {
+  clearForgotPasswordState,
+  RESIDENT_ROLE,
+  setAuthTokens,
+} from "@/utils/authCookies";
+import { IAuthTokenData } from "@/types";
+import { toast } from "sonner";
 
 const SignIn = () => {
   const form = useForm<SignInFormValues>({
@@ -37,36 +42,30 @@ const SignIn = () => {
   const navigate = useNavigate();
   const userExist = useUserData();
 
-  // TODO: wire to useLoginMutation once the endpoint is connected.
-  // const [login] = useLoginMutation();
+  const [login, { isLoading }] = useLoginMutation();
 
   useEffect(() => {
-    if (userExist?.role === "admin") {
+    if (userExist?.role === RESIDENT_ROLE) {
       navigate("/", { replace: true });
     }
   }, [navigate, userExist]);
 
-  const onFinish = async (_data: SignInFormValues) => {
-    // const res = await tryCatchWrapper(
-    //   login,
-    //   { body: _data },
-    //   { toastLoadingMessage: "Signing in..." }
-    // );
-    // if (res?.statusCode === 200 && res?.data?.user?.role === "admin") {
-    //   Cookies.remove("gemini_secure_community_forgetToken");
-    //   Cookies.remove("gemini_secure_community_forgetEmail");
-    //   Cookies.remove("gemini_secure_community_forgetOtpMatchToken");
-    //   Cookies.set("gemini_secure_community_accessToken", res?.data?.accessToken, {
-    //     path: "/",
-    //     expires: _data.rememberMe ? 365 : 1,
-    //     secure: false,
-    //   });
-    //   form.reset();
-    //   navigate("/", { replace: true });
-    // } else if (res?.statusCode === 200 && res?.data?.user?.role !== "admin") {
-    //   form.reset();
-    //   toast.error("Access Denied", { duration: 2000 });
-    // }
+  const onFinish = async (values: SignInFormValues) => {
+    const res = await tryCatchWrapper(
+      login,
+      { body: { email: values.email, password: values.password } },
+      { toastLoadingMessage: "Signing in..." },
+    );
+    if (!res?.success) return;
+
+    const data = res.data as IAuthTokenData;
+    if (data.user.role?.name !== RESIDENT_ROLE) {
+      toast.error("This portal is for residents only.");
+      return;
+    }
+
+    clearForgotPasswordState();
+    setAuthTokens(data, values.rememberMe);
     form.reset();
     navigate("/", { replace: true });
   };
@@ -128,7 +127,11 @@ const SignIn = () => {
             </Link>
           </div>
 
-          <Button className={`${authButtonClassName} mt-1`} type="submit">
+          <Button
+            className={`${authButtonClassName} mt-1`}
+            type="submit"
+            disabled={isLoading}
+          >
             <span>Sign In</span>
             <ChevronRight className="size-4" />
           </Button>

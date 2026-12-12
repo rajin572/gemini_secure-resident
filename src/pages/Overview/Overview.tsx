@@ -55,7 +55,7 @@ const OverviewPage = () => {
 
       <QuickActionsCard />
 
-      <RecentActivityCard items={homeData.recentActivity} />
+      <RecentActivityCard />
     </PageWraper>
   );
 };

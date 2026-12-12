@@ -14,7 +14,7 @@ interface VisitorTableProps {
 const columns: Column<IVisitor>[] = [
   {
     header: "Visitor",
-    accessorKey: "fullName",
+    accessorKey: "full_name",
     cellClassName: "px-4 py-4 sm:px-6",
     render: (_, row) => <VisitorIdentityCell visitor={row} />,
   },

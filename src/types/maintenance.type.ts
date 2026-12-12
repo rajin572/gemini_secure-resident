@@ -1,70 +1,59 @@
-import { IMeta } from "./common.type";
+import { IAuthApiResponse } from "./Auth.type";
+import { IPaginatedData } from "./profile.type";
 
 export type MaintenanceStatus =
-  | "PENDING"
-  | "IN_PROGRESS"
-  | "COMPLETED"
-  | "REQUIRES_ACTION";
-
-export type MaintenanceTab =
-  | "all"
-  | "in-progress"
+  | "pending"
+  | "in_progress"
   | "completed"
-  | "requires-action";
+  | "requires_action";
 
-export type MaintenancePriority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+export type MaintenanceTab = "all" | "in_progress" | "completed";
 
-export interface IMaintenanceSummary {
-  pending: number;
-  inProgress: number;
-  completed: number;
-  requiresAction: number;
+export type MaintenancePriority = "low" | "medium" | "high" | "critical";
+
+export type IMaintenanceCounts = Record<MaintenanceStatus, number>;
+
+export interface IMaintenanceLog {
+  id: number;
+  maintenance_request_id: number;
+  actor_id: number;
+  title: string;
+  subtitle: string | null;
+  occurred_at: string;
+  created_at: string;
+  updated_at: string;
 }
 
-export interface IMaintenanceTimelineEvent {
-  _id: string;
-  title: string;
-  description: string;
-  actor: string;
-  occurredAt: string;
-}
-
-export interface IMaintenanceTicket {
-  _id: string;
-  ticketCode: string;
-  title: string;
+export interface IMaintenanceRequest {
+  id: number;
+  ticket_number: string;
+  community_id: number;
+  user_id: number;
+  resident_id: number;
+  created_by: number;
+  vendor_id: number | null;
   category: string;
-  location: string;
-  communityName: string;
+  issue_title: string;
   description: string;
+  priority: MaintenancePriority;
+  location_details: string;
+  attachments: string[] | null;
   status: MaintenanceStatus;
-  priority: MaintenancePriority;
-  reportedAt: string;
-  timeline: IMaintenanceTimelineEvent[];
+  created_at: string;
+  updated_at: string;
+  logs?: IMaintenanceLog[];
 }
 
-export interface ICreateMaintenanceData {
-  category: string;
-  title: string;
-  description: string;
-  priority: MaintenancePriority;
-  location: string;
+export interface IGetMaintenanceListArgs {
+  page?: number;
+  per_page?: number;
+  status?: MaintenanceStatus;
+  search?: string;
 }
 
-export interface IGetMaintenanceListResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: {
-    data: IMaintenanceTicket[];
-    meta: IMeta;
-    summary: IMaintenanceSummary;
-  };
-}
+export type IGetMaintenanceListResponse = IAuthApiResponse<{
+  counts: IMaintenanceCounts;
+  requests: IPaginatedData<IMaintenanceRequest>;
+}>;
 
-export interface IGetMaintenanceDetailResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: IMaintenanceTicket;
-}
+export type IGetMaintenanceDetailResponse = IAuthApiResponse<IMaintenanceRequest>;

@@ -3,18 +3,24 @@ import { Link } from "react-router-dom";
 import { Button } from "@/Components/ui/button";
 import ReuseCard from "@/Components/ui/CustomUi/ReuseCard";
 import InitialsAvatar from "@/Components/Dashboard/shared/InitialsAvatar";
-import { IResidentProfile } from "@/types";
+import { IMeUser } from "@/types";
+import { getUploadedImageUrl } from "./profileUtils";
 
 interface ProfileSummaryCardProps {
-  profile: IResidentProfile;
+  user: IMeUser;
+  lotLabel: string;
 }
 
-const ProfileSummaryCard = ({ profile }: ProfileSummaryCardProps) => {
-  const fullName = `${profile.firstName} ${profile.lastName}`;
+const ProfileSummaryCard = ({ user, lotLabel }: ProfileSummaryCardProps) => {
+  const fullName = `${user.first_name} ${user.last_name}`;
+  const communityName = user.resident?.community?.name ?? "";
+  const address = [lotLabel, user.resident?.street, communityName]
+    .filter(Boolean)
+    .join(", ");
   const contactRows = [
-    { icon: Phone, label: "Phone", value: profile.phone, mono: true },
-    { icon: Mail, label: "Email address", value: profile.email, mono: false },
-    { icon: MapPin, label: "Address", value: profile.address, mono: false },
+    { icon: Phone, label: "Phone", value: user.phone ?? "", mono: true },
+    { icon: Mail, label: "Email address", value: user.email, mono: false },
+    { icon: MapPin, label: "Address", value: address, mono: false },
   ];
 
   return (
@@ -23,7 +29,7 @@ const ProfileSummaryCard = ({ profile }: ProfileSummaryCardProps) => {
         <div className="flex min-w-0 items-center gap-4">
           <InitialsAvatar
             name={fullName}
-            imageUrl={profile.avatarUrl}
+            imageUrl={getUploadedImageUrl(user.avatar)}
             className="size-16 text-lg"
           />
           <div className="min-w-0">
@@ -31,10 +37,10 @@ const ProfileSummaryCard = ({ profile }: ProfileSummaryCardProps) => {
               {fullName}
             </p>
             <p className="text-xs text-black">
-              {`${profile.roleLabel} · ${profile.lotLabel}`}
+              {[user.role?.name, lotLabel].filter(Boolean).join(" · ")}
             </p>
             <p className="text-xs font-medium text-[#155dfc]">
-              {profile.communityName}
+              {communityName}
             </p>
           </div>
         </div>

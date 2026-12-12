@@ -20,8 +20,6 @@ import {
   activationIdentitySchema,
   ActivationIdentityFormValues,
 } from "@/schemas/accountActivation";
-// import { useDeleteActivationDocumentMutation } from "@/redux/features/auth/authApi";
-// import tryCatchWrapper from "@/utils/tryCatchWrapper";
 
 interface IdentityVerificationStepProps {
   defaultValues: ActivationIdentityFormValues;
@@ -96,7 +94,10 @@ const IdentityVerificationStep = ({
             Back
           </Button>
 
-          <Button className={authButtonClassName} type="submit">
+          <Button
+            className={cn(authButtonClassName, "flex-1 min-w-0")}
+            type="submit"
+          >
             <span>Continue</span>
             <ChevronRight className="size-4" />
           </Button>

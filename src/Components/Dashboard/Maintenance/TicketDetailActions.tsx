@@ -1,32 +1,18 @@
 import { Phone } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { Button } from "@/Components/ui/button";
-import { IMaintenanceTicket } from "@/types";
+import { IMaintenanceRequest } from "@/types";
 import { MANAGEMENT_PHONE } from "./maintenanceConstants";
-// import { useMarkMaintenanceCompletedMutation } from "@/redux/features/maintenance/maintenanceApi";
-// import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
 
 interface TicketDetailActionsProps {
-  ticket: IMaintenanceTicket;
+  ticket: IMaintenanceRequest;
 }
 
 const TicketDetailActions = ({ ticket }: TicketDetailActionsProps) => {
-  const navigate = useNavigate();
-
-  // TODO: wire to useMarkMaintenanceCompletedMutation once the endpoint exists.
-  // const [markCompleted] = useMarkMaintenanceCompletedMutation();
-
-  const handleMarkCompleted = async () => {
-    // const res = await tryCatchWrapper(
-    //   markCompleted,
-    //   { params: { ticketCode: ticket.ticketCode } },
-    //   { toastLoadingMessage: "Updating ticket..." }
-    // );
-    // if (res?.success) {
-    //   navigate("/admin/maintenance");
-    // }
-    navigate("/admin/maintenance");
-  };
+  // No resident "mark completed" endpoint has been provided yet.
+  const handleMarkCompleted = () =>
+    toast.info("Marking a request as completed is not available yet.");
 
   return (
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
@@ -40,7 +26,7 @@ const TicketDetailActions = ({ ticket }: TicketDetailActionsProps) => {
             <span>Call Management</span>
           </a>
         </Button>
-        {ticket.status !== "COMPLETED" && (
+        {ticket.status !== "completed" && (
           <Button
             type="button"
             variant="outline"

@@ -2,14 +2,27 @@ import { Plus, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/Components/ui/button";
 import ReuseHeroBanner from "@/Components/ui/CustomUi/ReuseHeroBanner";
-import { DUMMY_COMMUNITY_NAME } from "./visitorDummyData";
+import { useGetMeQuery } from "@/redux/features/auth/authApi";
 
 const VisitorsHeroBanner = () => {
+  const { data: meData } = useGetMeQuery();
+  const resident = meData?.data?.resident;
+  const location = [
+    resident?.lot_number && `Lot ${resident.lot_number}`,
+    resident?.community?.name,
+  ]
+    .filter(Boolean)
+    .join(" | ");
+
   return (
     <ReuseHeroBanner
       icon={<Users className="size-6" />}
       title="Visitors"
-      description={`Manage and track your visitors · Lot 125 | ${DUMMY_COMMUNITY_NAME}`}
+      description={
+        location
+          ? `Manage and track your visitors · ${location}`
+          : "Manage and track your visitors"
+      }
       action={
         <Button
           asChild

@@ -3,6 +3,11 @@ import { CSSProperties } from "react";
 export const authInputClassName =
   "bg-[#101e38]! border-[#1f3154]! focus:border-[#2563eb]! h-11! py-0! text-sm! text-base-color! placeholder:text-[#667a99]! rounded-lg!";
 
+export const authSelectTriggerClassName = `${authInputClassName} w-full shadow-none! data-[placeholder]:text-[#667a99]!`;
+
+export const authSelectContentClassName =
+  "bg-[#101e38] border-[#1f3154] text-white";
+
 export const authPasswordToggleClassName =
   "text-[#6e82a3] hover:text-base-color transition-colors";
 

@@ -3,8 +3,6 @@ import {
   IGetOperationalAlertsResponse,
   IGetResidentHomeOverviewResponse,
   IGetResidentNotificationsResponse,
-  IPanicAlertResponse,
-  IPanicAlertTriggerRequest,
   IReportIncidentRequest,
 } from "@/types";
 import { baseApi } from "../../api/baseApi";
@@ -73,29 +71,6 @@ const dashboardApi = baseApi.injectEndpoints({
       invalidatesTags: [tagTypes.dashboard],
     }),
 
-    triggerPanicAlert: builder.mutation<
-      IPanicAlertResponse,
-      { body: IPanicAlertTriggerRequest }
-    >({
-      query: (req) => ({
-        url: "/resident/panic-alert",
-        method: "POST",
-        body: req.body,
-      }),
-      invalidatesTags: [tagTypes.dashboard],
-    }),
-
-    cancelPanicAlert: builder.mutation<
-      { success: boolean; message: string },
-      { params: { alertId: string } }
-    >({
-      query: (req) => ({
-        url: `/resident/panic-alert/${req.params.alertId}`,
-        method: "DELETE",
-      }),
-      invalidatesTags: [tagTypes.dashboard],
-    }),
-
     reportIncident: builder.mutation<
       { success: boolean; message: string },
       { body: IReportIncidentRequest }
@@ -117,8 +92,6 @@ export const {
   useGetResidentNotificationsQuery,
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
-  useTriggerPanicAlertMutation,
-  useCancelPanicAlertMutation,
   useReportIncidentMutation,
 } = dashboardApi;
 

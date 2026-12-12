@@ -1,7 +1,6 @@
 import profile from "../../public/images/dummyProfile.jpg";
 import cover from "../../public/images/dummyCover.jpg";
 import authHeroBg from "./auth-hero-bg.jpg";
-import geminiSecureLogo from "./gemini-secure-logo.jpg";
 import geminiSecureShield from "./gemini-secure-shield.png";
 import homeEstateBanner from "./home-estate-banner.jpg";
 import amenityClubhouse from "./amenity-clubhouse.jpg";
@@ -15,7 +14,6 @@ export const AllImages = {
   profile,
   cover,
   authHeroBg,
-  geminiSecureLogo,
   geminiSecureShield,
   homeEstateBanner,
   amenityClubhouse,

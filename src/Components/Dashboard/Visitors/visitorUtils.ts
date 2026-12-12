@@ -1,30 +1,40 @@
 import dayjs from "dayjs";
 import { IVisitor } from "@/types";
-import { VISITOR_CATEGORY_LABEL } from "./visitorConstants";
+import { VISITOR_CATEGORY_LABEL, VISITOR_STATUS_META } from "./visitorConstants";
 
 export { getInitials } from "@/utils/getInitials";
 
 export const formatVehicleLabel = (
-  visitor: Pick<IVisitor, "vehicleModel" | "licensePlate">
+  visitor: Pick<IVisitor, "vehicle_license_plate">
+): string => visitor.vehicle_license_plate || "No vehicle";
+
+export const formatVisitorCategory = (visitor: Pick<IVisitor, "category">) =>
+  VISITOR_CATEGORY_LABEL[visitor.category] ?? visitor.category;
+
+export const getVisitorStatusMeta = (status: IVisitor["status"]) =>
+  VISITOR_STATUS_META[status] ?? {
+    label: status,
+    className: "bg-slate-500 text-white",
+  };
+
+// Uses the date/time fields as entered: starts_at/expires_at are UTC-shifted by the backend.
+export const formatVisitWindow = (
+  visitor: Pick<IVisitor, "visit_date" | "visit_time" | "end_date" | "end_time">
 ): string => {
-  if (visitor.vehicleModel && visitor.licensePlate) {
-    return `${visitor.vehicleModel} (${visitor.licensePlate})`;
-  }
-  return visitor.vehicleModel ?? visitor.licensePlate ?? "No vehicle";
+  const start = dayjs(`${visitor.visit_date}T${visitor.visit_time}`);
+  const end = dayjs(`${visitor.end_date}T${visitor.end_time}`);
+  const startLabel = `${start.format("YYYY-MM-DD")} · ${start.format("h:mm A")}`;
+  const endLabel = start.isSame(end, "day")
+    ? end.format("h:mm A")
+    : `${end.format("YYYY-MM-DD")} · ${end.format("h:mm A")}`;
+  return `${startLabel} – ${endLabel}`;
 };
 
-export const formatVisitWindow = (startAt: string, endAt: string): string => {
-  const start = dayjs(startAt);
-  const end = dayjs(endAt);
-  const timeRange = `${start.format("h:mm A")} – ${end.format("h:mm A")}`;
-  return `${start.format("YYYY-MM-DD")} · ${timeRange}`;
-};
-
-export const formatVisitorType = (
-  visitor: Pick<IVisitor, "category" | "subCategory">
-): string => {
-  const label = VISITOR_CATEGORY_LABEL[visitor.category];
-  return visitor.subCategory ? `${label} - ${visitor.subCategory}` : label;
+export const formatCheckpointTime = (value: string): string => {
+  const date = dayjs(value);
+  return date.isSame(dayjs(), "day")
+    ? date.format("hh:mm A")
+    : date.format("MMM D, hh:mm A");
 };
 
 export const getDefaultVisitWindow = () => {
@@ -36,11 +46,3 @@ export const getDefaultVisitWindow = () => {
     endTime: start.add(4, "hour").toDate(),
   };
 };
-
-export const combineDateAndTime = (date: Date, time: Date): string =>
-  dayjs(date)
-    .hour(time.getHours())
-    .minute(time.getMinutes())
-    .second(0)
-    .millisecond(0)
-    .toISOString();

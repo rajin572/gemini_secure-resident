@@ -1,86 +1,89 @@
-import { IMeta } from "./common.type";
+import { IAuthApiResponse } from "./Auth.type";
+import { IPaginatedData } from "./profile.type";
 
-export type VisitorStatus = "ON_SITE" | "UPCOMING" | "DEPARTED" | "EXPIRED";
+export type VisitorStatus =
+  | "expected"
+  | "on_site"
+  | "departed"
+  | "expired"
+  | "cancelled";
 
 export type VisitorCategory =
-  | "GUEST"
-  | "DELIVERY"
-  | "CONTRACTOR"
-  | "TAXI"
-  | "FAMILY"
-  | "SERVICE";
+  | "guest"
+  | "delivery"
+  | "contractor"
+  | "taxi_ride"
+  | "family"
+  | "service";
 
 export type VisitorListTab = "all" | "upcoming" | "active" | "history";
 
 export interface IVisitor {
-  _id: string;
-  passId: string;
-  fullName: string;
-  mobile?: string;
+  id: number;
+  user_id: number;
+  community_id: number;
+  resident_id: number;
+  pass_number: string;
+  pass_code: string;
+  qr_token: string;
   category: VisitorCategory;
-  subCategory?: string;
-  purpose: string;
-  vehicleModel?: string;
-  licensePlate?: string;
-  startAt: string;
-  endAt: string;
+  full_name: string;
+  phone: string | null;
+  avatar: string | null;
+  visit_date: string;
+  visit_time: string;
+  end_date: string;
+  end_time: string;
+  starts_at: string;
+  expires_at: string;
+  vehicle_license_plate: string | null;
+  notes_for_guard: string | null;
+  current_location: string | null;
   status: VisitorStatus;
-  gatePasscode: string;
-  qrPayload: string;
-  notes?: string;
+  checked_in_at: string | null;
+  checked_out_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
-export interface IVisitorSummary {
+export interface IVisitorCheckpoint {
+  id: number;
+  visitor_id: number;
+  guard_id: number | null;
+  event_type: string;
+  title: string;
+  subtitle: string | null;
+  location_name: string | null;
+  occurred_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IVisitorDetails extends IVisitor {
+  checkpoints?: IVisitorCheckpoint[];
+  community?: { id: number; name: string };
+}
+
+export interface IVisitorCounts {
   expected: number;
-  onSite: number;
+  on_site: number;
   departed: number;
   expired: number;
+  upcoming_tab: number;
+  active_tab: number;
 }
 
-export interface IVisitorTimelineEvent {
-  _id: string;
-  title: string;
-  description: string;
-  timeLabel: string;
+export interface IGetVisitorsArgs {
+  page?: number;
+  per_page?: number;
+  tab?: Exclude<VisitorListTab, "all">;
+  search?: string;
 }
 
-export interface IVisitorTracking {
-  communityName: string;
-  visitor: IVisitor;
-  events: IVisitorTimelineEvent[];
-}
+export type IGetVisitorListResponse = IAuthApiResponse<{
+  counts: IVisitorCounts;
+  visitors: IPaginatedData<IVisitor>;
+}>;
 
-export interface ICreateVisitorPayload {
-  category: VisitorCategory;
-  fullName: string;
-  mobile?: string;
-  startAt: string;
-  endAt: string;
-  licensePlate?: string;
-  notes?: string;
-}
-
-export interface IGetVisitorListResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: {
-    data: IVisitor[];
-    meta: IMeta;
-    summary: IVisitorSummary;
-  };
-}
-
-export interface IGetVisitorDetailResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: IVisitor;
-}
-
-export interface IGetVisitorTrackingResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: IVisitorTracking;
-}
+export type IGetVisitorDetailResponse = IAuthApiResponse<IVisitorDetails>;

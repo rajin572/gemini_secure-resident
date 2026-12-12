@@ -27,6 +27,7 @@ interface ConfirmationStepProps {
   defaultValues: ActivationConfirmationFormValues;
   onBack: () => void;
   onSubmit: (values: ActivationConfirmationFormValues) => void;
+  isSubmitting?: boolean;
 }
 
 const ConfirmationStep = ({
@@ -34,6 +35,7 @@ const ConfirmationStep = ({
   defaultValues,
   onBack,
   onSubmit,
+  isSubmitting,
 }: ConfirmationStepProps) => {
   const form = useForm<ActivationConfirmationFormValues>({
     resolver: zodResolver(activationConfirmationSchema),
@@ -44,7 +46,7 @@ const ConfirmationStep = ({
     { label: "Name", value: summary.fullName || "Jhon Doe" },
     {
       label: "Role",
-      value: summary.role === "TENANT" ? "Tenant / Lessee" : "Homeowner",
+      value: summary.role === "Tenant" ? "Tenant / Lessee" : "Homeowner",
     },
     {
       label: "Community",
@@ -52,7 +54,7 @@ const ConfirmationStep = ({
     },
     {
       label: "Phase & Lot",
-      value: `${summary.phase || "Phase 1"}, ${summary.lotNumber || "Lot 125"}`,
+      value: `${summary.phase}, ${summary.lotNumber}`,
     },
   ];
 
@@ -105,7 +107,11 @@ const ConfirmationStep = ({
               Back
             </Button>
 
-            <Button className={authButtonClassName} type="submit">
+            <Button
+              className={cn(authButtonClassName, "flex-1 min-w-0")}
+              type="submit"
+              disabled={isSubmitting}
+            >
               <span>Continue</span>
               <ChevronRight className="size-4" />
             </Button>

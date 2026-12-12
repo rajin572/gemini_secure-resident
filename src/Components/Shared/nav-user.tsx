@@ -14,18 +14,19 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "../ui/sidebar";
-import { IJwtPayload } from "@/types";
-import Cookies from "js-cookie";
-import { getImageUrl } from "@/helpers/config/envConfig";
-import { useNavigate } from "react-router-dom";
+import { IMeUser } from "@/types";
+import useLogout from "@/hooks/useLogout";
 
-export function NavUser({ user }: { user: IJwtPayload | null }) {
-  const serverUrl = getImageUrl();
+export function NavUser({ user }: { user?: IMeUser }) {
   const { isMobile } = useSidebar();
-  const navigate = useNavigate();
+  const { handleLogout } = useLogout();
 
-  const fullName = user?.fullName || "Jhon Doe";
-  const email = user?.email || "jhon.doe@example.com";
+  const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(" ");
+  const email = user?.email ?? "";
+  const resident = user?.resident;
+  const unitLabel = resident
+    ? `Lot ${resident.lot_number} · ${resident.phase}`
+    : "";
 
   const avatarFallback =
     fullName
@@ -33,13 +34,8 @@ export function NavUser({ user }: { user: IJwtPayload | null }) {
       .map((n) => n[0])
       .join("")
       .toUpperCase()
-      .slice(0, 2) || "JD";
+      .slice(0, 2);
 
-  const handleLogout = () => {
-    Cookies.remove("gemini_secure_community_accessToken");
-    navigate("/sign-in", { replace: true });
-    window.location.reload();
-  };
 
   return (
     <SidebarMenu>
@@ -51,9 +47,9 @@ export function NavUser({ user }: { user: IJwtPayload | null }) {
               className="h-12 px-2.5 rounded-xl bg-[#1e365c] transition-colors hover:bg-[#26426e] data-[state=open]:bg-[#26426e] cursor-pointer w-full"
             >
               <Avatar className="size-8 rounded-full border border-white/30 bg-[#102447] shrink-0">
-                {user?.profileImage && (
+                {user?.avatar && (
                   <AvatarImage
-                    src={serverUrl + user.profileImage}
+                    src={user.avatar}
                     alt={fullName}
                   />
                 )}
@@ -66,7 +62,7 @@ export function NavUser({ user }: { user: IJwtPayload | null }) {
                   {fullName}
                 </span>
                 <span className="truncate text-[10px] text-white mt-0.5">
-                  Lot 125 · Phase 1
+                  {unitLabel}
                 </span>
               </div>
             </SidebarMenuButton>
@@ -80,9 +76,9 @@ export function NavUser({ user }: { user: IJwtPayload | null }) {
             <DropdownMenuLabel className="p-1 font-normal">
               <div className="flex items-center gap-2.5 px-1 py-1 text-start text-sm">
                 <Avatar className="size-8 rounded-full bg-white/10 border border-white/10 shrink-0">
-                  {user?.profileImage && (
+                  {user?.avatar && (
                     <AvatarImage
-                      src={serverUrl + user.profileImage}
+                      src={user.avatar}
                       alt={fullName}
                     />
                   )}

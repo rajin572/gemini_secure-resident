@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/Components/ui/button";
-import { FormInput } from "@/Components/ui/CustomUi/ReuseForm/Form";
+import { FormInput, FormSelect } from "@/Components/ui/CustomUi/ReuseForm/Form";
+import { SelectItem } from "@/Components/ui/select";
 import ReuseableForm from "@/Components/ui/CustomUi/ReuseForm/ReuseableForm";
 import { FieldGroup } from "@/Components/ui/field";
 import {
@@ -10,6 +12,11 @@ import {
   authInputClassName,
   authLabelClassName,
 } from "@/Components/Shared/AuthLayout";
+import {
+  authSelectContentClassName,
+  authSelectTriggerClassName,
+} from "@/Components/Auth/authStyles";
+import { useGetCommunityListQuery } from "@/redux/features/auth/authApi";
 import { cn } from "@/lib/utils";
 import {
   activationPersonalSchema,
@@ -28,12 +35,12 @@ const ROLE_OPTIONS: Array<{
   subtitle: string;
 }> = [
   {
-    value: "HOMEOWNER",
+    value: "HomeOwner",
     title: "Homeowner",
     subtitle: "Registered Title",
   },
   {
-    value: "TENANT",
+    value: "Tenant",
     title: "Tenant / Lessee",
     subtitle: "Valid Lease",
   },
@@ -46,18 +53,37 @@ const PersonalInfoStep = ({ defaultValues, onNext }: PersonalInfoStepProps) => {
   });
 
   const selectedRole = form.watch("role");
+  const { data: communityData, isLoading: isCommunityLoading } =
+    useGetCommunityListQuery();
+  const communities = communityData?.data ?? [];
+
+  useEffect(() => {
+    if (communities.length === 1 && !form.getValues("communityId")) {
+      form.setValue("communityId", String(communities[0].id));
+    }
+  }, [communities, form]);
 
   return (
     <ReuseableForm form={form} onSubmit={onNext}>
       <FieldGroup className="gap-3.5">
-        <FormInput
+        <FormSelect
           control={form.control}
-          name="communityName"
+          name="communityId"
           label="Community Name"
           labelClassName={authLabelClassName}
-          placeholder="Phoenix Park Village 1"
-          inputClassName={authInputClassName}
-        />
+          placeholder={
+            isCommunityLoading ? "Loading communities..." : "Select your community"
+          }
+          disabled={isCommunityLoading}
+          triggerClassName={authSelectTriggerClassName}
+          contentClassName={authSelectContentClassName}
+        >
+          {communities.map((community) => (
+            <SelectItem key={community.id} value={String(community.id)}>
+              {community.name}
+            </SelectItem>
+          ))}
+        </FormSelect>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <FormInput

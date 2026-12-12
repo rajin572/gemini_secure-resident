@@ -5,11 +5,11 @@ import { uploadedFilesSchema } from "./upload";
 export const personalInfoSchema = z.object({
   firstName: requiredText("First name", 60),
   lastName: requiredText("Last name", 60),
-  email: emailAddress,
+  email: z.string(),
   phone: phoneNumber,
-  communityName: requiredText("Community name", 120),
-  phaseLabel: requiredText("Phase", 40),
-  lotLabel: requiredText("Lot number", 40),
+  communityId: requiredText("Community name"),
+  phase: requiredText("Phase", 40),
+  lotNumber: requiredText("Lot number", 40),
   photo: uploadedFilesSchema,
 });
 
@@ -31,9 +31,8 @@ export const addFamilyMemberSchema = z.object({
 
 export const editFamilyMemberSchema = z.object({
   ...familyMemberShape,
-  password: z
-    .string()
-    .refine((value) => value === "" || value.length >= 8, "Password must be at least 8 characters"),
+  email: z.string(),
+  password: z.string(),
 });
 
 export type FamilyMemberFormValues = z.infer<typeof addFamilyMemberSchema>;
@@ -53,22 +52,13 @@ export const emergencyContactSchema = z.object({
   lastName: requiredText("Last name", 60),
   relation: requiredText("Contact type", 40),
   phone: phoneNumber,
-  email: z
-    .string()
-    .trim()
-    .refine(
-      (value) => value === "" || emailAddress.safeParse(value).success,
-      "Enter a valid email address"
-    ),
   photo: uploadedFilesSchema,
 });
 
 export type EmergencyContactFormValues = z.infer<typeof emergencyContactSchema>;
 
 export const appSettingsSchema = z.object({
-  biometricEnabled: z.boolean(),
   panicHoldSeconds: z.number(),
-  currency: z.enum(["JMD", "USD"]),
   offlineSyncEnabled: z.boolean(),
 });
 
