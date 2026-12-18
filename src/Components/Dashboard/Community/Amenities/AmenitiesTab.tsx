@@ -1,10 +1,14 @@
 import { useState } from "react";
+import { format } from "date-fns";
 import {
   IAmenityBooking,
   IAmenityItem,
   ISavedPaymentCard,
+  TAmenityPaymentMode,
   TAmenitySubTab,
 } from "@/types";
+import { AmenityBookingFormValues } from "@/schemas/community";
+import { useBreadcrumbDetail } from "@/hooks/useBreadcrumbDetail";
 import AmenitiesGridView from "./AmenitiesGridView";
 import AmenityDetailView from "./AmenityDetailView";
 import AmenityAvailabilityView from "./AmenityAvailabilityView";
@@ -25,6 +29,16 @@ type AmenitySubScreen =
   | "bookingDetail"
   | "qrPass";
 
+const SCREEN_BREADCRUMBS: Record<AmenitySubScreen, string | undefined> = {
+  list: undefined,
+  detail: "Amenity Details",
+  availability: "Availability",
+  schedule: "Book Schedule",
+  payment: "Payment",
+  bookingDetail: "Booking Details",
+  qrPass: "QR Pass",
+};
+
 interface AmenitiesTabProps {
   amenities: IAmenityItem[];
   bookings: IAmenityBooking[];
@@ -38,15 +52,61 @@ const AmenitiesTab = ({
 }: AmenitiesTabProps) => {
   const [subTab, setSubTab] = useState<TAmenitySubTab>("all");
   const [screen, setScreen] = useState<AmenitySubScreen>("list");
+  // Local copy so a "Pay Later" reservation shows up in My Bookings until the
+  // bookings API is wired in.
+  const [bookingList, setBookingList] = useState<IAmenityBooking[]>(bookings);
   const [selectedAmenity, setSelectedAmenity] = useState<IAmenityItem>(
     amenities[0]
   );
   const [selectedBooking, setSelectedBooking] = useState<IAmenityBooking>(
-    bookings[0]
+    bookings.find((item) => item.accessCode) ?? bookings[0]
   );
   const [scheduleDate, setScheduleDate] = useState<Date>(new Date(2026, 9, 28));
   const [scheduleSlotId, setScheduleSlotId] = useState<string | undefined>();
   const [scheduleGuests, setScheduleGuests] = useState<number>(50);
+  const [scheduleValues, setScheduleValues] =
+    useState<AmenityBookingFormValues>();
+  const [paymentMode, setPaymentMode] = useState<TAmenityPaymentMode>("online");
+  // Set when paying a pending booking online from its detail screen.
+  const [payingBooking, setPayingBooking] = useState<IAmenityBooking>();
+
+  useBreadcrumbDetail(
+    screen === "payment" && paymentMode === "office"
+      ? "Payment · Pay Later"
+      : SCREEN_BREADCRUMBS[screen]
+  );
+
+  const openPayment = (mode: TAmenityPaymentMode, booking?: IAmenityBooking) => {
+    setPaymentMode(mode);
+    setPayingBooking(booking);
+    setScreen("payment");
+  };
+
+  const handleReservePayLater = (payByLabel: string) => {
+    const slot = selectedAmenity.slots.find(
+      (item) => item._id === scheduleValues?.slotId
+    );
+    const pendingBooking: IAmenityBooking = {
+      _id: `booking-${Date.now()}`,
+      accessCode: "",
+      amenityId: selectedAmenity._id,
+      amenityName: selectedAmenity.name,
+      location: selectedAmenity.location,
+      eventTitle: scheduleValues?.eventTitle ?? "",
+      dateLabel: format(scheduleDate, "EEE, d MMM yyyy"),
+      isoDate: format(scheduleDate, "yyyy-MM-dd"),
+      timeLabel: slot?.timeRange ?? "",
+      guestsCount: scheduleGuests,
+      rentalCharge: selectedAmenity.feeAmount,
+      securityBond: selectedAmenity.bondAmount,
+      totalPaid: selectedAmenity.feeAmount + selectedAmenity.bondAmount,
+      status: "Payment Pending",
+      payByLabel,
+    };
+    setBookingList((prev) => [pendingBooking, ...prev]);
+    setSelectedBooking(pendingBooking);
+    setScreen("bookingDetail");
+  };
 
   const handleSwitchSubTab = (next: TAmenitySubTab) => {
     setSubTab(next);
@@ -89,25 +149,48 @@ const AmenitiesTab = ({
         onProceedToPayment={(values) => {
           setScheduleDate(values.reservationDate);
           setScheduleGuests(Number(values.attendees) || 50);
-          setScreen("payment");
+          setScheduleValues(values);
+          openPayment("online");
         }}
       />
     );
   }
 
   if (screen === "payment") {
+    const paymentAmenity = payingBooking
+      ? amenities.find((item) => item._id === payingBooking.amenityId) ??
+        selectedAmenity
+      : selectedAmenity;
     return (
       <AmenityPaymentView
-        amenity={selectedAmenity}
-        dateLabel={scheduleDate.toISOString().slice(0, 10)}
-        guestsCount={scheduleGuests}
+        key={payingBooking?._id ?? "new-booking"}
+        amenity={paymentAmenity}
+        eventDate={
+          payingBooking
+            ? new Date(`${payingBooking.isoDate}T00:00:00`)
+            : scheduleDate
+        }
+        guestsCount={payingBooking?.guestsCount ?? scheduleGuests}
         cards={savedCards}
-        onBack={() => setScreen("schedule")}
+        initialMode={paymentMode}
+        backLabel={payingBooking ? "Back to Booking Details" : undefined}
+        onBack={() => setScreen(payingBooking ? "bookingDetail" : "schedule")}
+        onModeChange={setPaymentMode}
         onPaymentSuccess={() => {
+          if (payingBooking) {
+            setBookingList((prev) =>
+              prev.map((item) =>
+                item._id === payingBooking._id
+                  ? { ...item, status: "Upcoming", payByLabel: undefined }
+                  : item
+              )
+            );
+          }
           setSubTab("bookings");
           setScreen("list");
         }}
         onGenerateQr={() => setScreen("qrPass")}
+        onReservePayLater={handleReservePayLater}
       />
     );
   }
@@ -121,6 +204,7 @@ const AmenitiesTab = ({
           setScreen("list");
         }}
         onShowQrPass={() => setScreen("qrPass")}
+        onPayOnline={() => openPayment("online", selectedBooking)}
         onCancelled={() => {
           setSubTab("bookings");
           setScreen("list");
@@ -141,7 +225,7 @@ const AmenitiesTab = ({
 
   const subTabs: Array<{ label: string; value: TAmenitySubTab }> = [
     { label: "All Amenities", value: "all" },
-    { label: `My Bookings (${bookings.length})`, value: "bookings" },
+    { label: `My Bookings (${bookingList.length})`, value: "bookings" },
     { label: "Calendar View", value: "calendar" },
   ];
 
@@ -195,7 +279,7 @@ const AmenitiesTab = ({
 
       {subTab === "bookings" && (
         <MyBookingsView
-          bookings={bookings}
+          bookings={bookingList}
           onViewDetails={(booking) => {
             setSelectedBooking(booking);
             setScreen("bookingDetail");
@@ -206,7 +290,7 @@ const AmenitiesTab = ({
 
       {subTab === "calendar" && (
         <AmenityCalendarView
-          bookings={bookings}
+          bookings={bookingList}
           onViewDetails={(booking) => {
             setSelectedBooking(booking);
             setScreen("bookingDetail");

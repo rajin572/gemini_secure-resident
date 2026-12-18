@@ -198,7 +198,7 @@ export const DUMMY_AMENITIES: IAmenityItem[] = [
 export const DUMMY_AMENITY_BOOKINGS: IAmenityBooking[] = [
   {
     _id: "booking-1",
-    accessCode: "AMN-4920",
+    accessCode: "",
     amenityId: "amenity-1",
     amenityName: "Clubhouse Grand Hall & Event Deck",
     location: "Phoenix Park Village 1, Central Commons Pavilion",
@@ -210,7 +210,8 @@ export const DUMMY_AMENITY_BOOKINGS: IAmenityBooking[] = [
     rentalCharge: 10000,
     securityBond: 10000,
     totalPaid: 20000,
-    status: "Upcoming",
+    status: "Payment Pending",
+    payByLabel: "Thu, 16 Oct, 9:00 AM",
   },
   {
     _id: "booking-2",

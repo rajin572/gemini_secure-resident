@@ -9,7 +9,13 @@ export type TCommunityTab =
 
 export type TAmenitySubTab = "all" | "bookings" | "calendar";
 
-export type TBookingStatus = "Upcoming" | "Completed" | "Cancelled";
+export type TBookingStatus =
+  | "Upcoming"
+  | "Payment Pending"
+  | "Completed"
+  | "Cancelled";
+
+export type TAmenityPaymentMode = "online" | "office";
 
 export interface IAmenitySlot {
   _id: string;
@@ -52,6 +58,8 @@ export interface IAmenityBooking {
   securityBond: number;
   totalPaid: number;
   status: TBookingStatus;
+  /** Set for "Payment Pending" bookings: when the office payment is due. */
+  payByLabel?: string;
 }
 
 export interface ISavedPaymentCard {

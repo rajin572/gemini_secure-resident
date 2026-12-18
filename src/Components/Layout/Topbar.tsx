@@ -7,6 +7,7 @@ import NotificationsSheet from "./Notifications/NotificationsSheet";
 import { useGetMaintenanceDetailsQuery } from "@/redux/features/maintenance/maintenanceApi";
 import { useGetUnreadNotificationCountQuery } from "@/redux/features/notification/notificationApi";
 import { getBreadcrumb } from "./breadcrumbs";
+import { useBreadcrumbDetailValue } from "@/hooks/useBreadcrumbDetail";
 
 const Topbar = () => {
   const { pathname, search } = useLocation();
@@ -19,8 +20,13 @@ const Topbar = () => {
     maintenanceId ?? "",
     { skip: !maintenanceId }
   );
+  const breadcrumbDetail = useBreadcrumbDetailValue();
   const { parent } = breadcrumb;
-  const child = maintenanceData?.data?.ticket_number ?? breadcrumb.child;
+  const baseChild = maintenanceData?.data?.ticket_number ?? breadcrumb.child;
+  const child =
+    baseChild && breadcrumbDetail
+      ? `${baseChild} / ${breadcrumbDetail}`
+      : baseChild;
 
   const { data: unreadCountData } = useGetUnreadNotificationCountQuery(
     undefined,
@@ -38,15 +44,9 @@ const Topbar = () => {
             <span className="hidden text-black truncate sm:inline">
               Phoenix Park Village 1
             </span>
-            <span className="hidden text-black sm:inline">/</span>
-            <span className="font-semibold text-black truncate">
-              {parent}
-              {child && (
-                <>
-                  <span className="mx-1.5 font-normal text-black">/</span>
-                  {child}
-                </>
-              )}
+            <span className="hidden text-slate-400 sm:inline">/</span>
+            <span className="font-semibold text-[#0a2560] truncate">
+              {[parent, child].filter(Boolean).join(" / ")}
             </span>
           </div>
         </div>

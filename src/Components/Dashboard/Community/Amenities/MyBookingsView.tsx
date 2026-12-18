@@ -12,12 +12,17 @@ interface MyBookingsViewProps {
 const BOOKING_FILTERS: Array<"All" | TBookingStatus> = [
   "All",
   "Upcoming",
+  "Payment Pending",
   "Completed",
   "Cancelled",
 ];
 
-const STATUS_TAG_THEME: Record<TBookingStatus, "success" | "error" | "blue"> = {
+const STATUS_TAG_THEME: Record<
+  TBookingStatus,
+  "success" | "error" | "blue" | "warning"
+> = {
   Upcoming: "success",
+  "Payment Pending": "warning",
   Cancelled: "error",
   Completed: "blue",
 };
@@ -28,6 +33,10 @@ const MyBookingsView = ({
   onBookNewAmenity,
 }: MyBookingsViewProps) => {
   const [filter, setFilter] = useState<"All" | TBookingStatus>("All");
+  const visibleBookings =
+    filter === "All"
+      ? bookings
+      : bookings.filter((booking) => booking.status === filter);
 
   return (
     <div className="space-y-4">
@@ -60,7 +69,7 @@ const MyBookingsView = ({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {bookings.map((booking) => (
+        {visibleBookings.map((booking) => (
           <article
             key={booking._id}
             className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs flex flex-col justify-between gap-4"
@@ -74,7 +83,7 @@ const MyBookingsView = ({
                   {booking.status}
                 </Tag>
                 <span className="font-mono text-xs font-medium text-black">
-                  {booking.accessCode}
+                  {booking.accessCode || "Pay at office"}
                 </span>
               </div>
 

@@ -15,12 +15,23 @@ export const amenityBookingSchema = z.object({
 
 export type AmenityBookingFormValues = z.infer<typeof amenityBookingSchema>;
 
-export const amenityPaymentSchema = z.object({
-  cardId: requiredText("Payment Method"),
-  agreeTerms: z.boolean().refine((val) => val === true, {
-    message: "Please agree to the Amenity Booking Terms & Conditions",
-  }),
-});
+export const amenityPaymentSchema = z
+  .object({
+    paymentMode: z.enum(["online", "office"]),
+    cardId: z.string(),
+    agreeTerms: z.boolean().refine((val) => val === true, {
+      message: "Please agree to the Amenity Booking Terms & Conditions",
+    }),
+  })
+  .superRefine((values, ctx) => {
+    if (values.paymentMode === "online" && !values.cardId.trim()) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["cardId"],
+        message: "Payment Method is required",
+      });
+    }
+  });
 
 export type AmenityPaymentFormValues = z.infer<typeof amenityPaymentSchema>;
 
