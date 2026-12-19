@@ -8,6 +8,13 @@ export const DEFAULT_PAY_BY_HOURS = 48;
 export const AMENITY_CURRENCY = "jmd";
 export const OFFICE_PAYMENT_ACCEPTED = "Cash · Bank Transfer · Cheque";
 
+/** `offline_payment_type` values accepted by POST /v1/amenity-bookings. */
+export const OFFLINE_PAYMENT_TYPE_OPTIONS = [
+  { value: "cash", label: "Cash" },
+  { value: "bank_transfer", label: "Bank Transfer" },
+  { value: "cheque", label: "Cheque" },
+];
+
 /** Shared so the Community page tab count reuses the same cached request. */
 export const MY_BOOKINGS_ARGS = { page: 1, per_page: MY_BOOKINGS_LIMIT };
 

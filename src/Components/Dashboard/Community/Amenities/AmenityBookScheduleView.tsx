@@ -72,7 +72,12 @@ const AmenityBookScheduleView = ({
   const [visibleMonth, setVisibleMonth] = useState(
     toMonthKey(reservationDate ?? new Date())
   );
-  const { isUnavailable } = useAmenityDayAvailability(amenity.id, visibleMonth);
+  const { isUnavailable, isBlocked } = useAmenityDayAvailability(
+    amenity.id,
+    visibleMonth
+  );
+  // Blocked dates override the per-slot availability from the details API.
+  const isDateBlocked = !!isoDate && isBlocked(isoDate);
 
   const { data: detailData, isFetching: isSlotsFetching } =
     useGetAmenityDetailsQuery(
@@ -92,11 +97,15 @@ const AmenityBookScheduleView = ({
 
   useEffect(() => {
     if (isSlotsFetching || !isoDate) return;
+    if (isDateBlocked) {
+      if (selectedSlotName) form.setValue("slotName", "");
+      return;
+    }
     const current = slots.find((slot) => slot.slot_name === selectedSlotName);
     if (current?.is_available !== false && current) return;
     const firstOpen = slots.find((slot) => slot.is_available !== false);
     form.setValue("slotName", firstOpen?.slot_name ?? "");
-  }, [slots, isSlotsFetching, isoDate, selectedSlotName, form]);
+  }, [slots, isSlotsFetching, isoDate, isDateBlocked, selectedSlotName, form]);
 
   const pricing = getAmenityPricing(amenity);
 
@@ -167,7 +176,8 @@ const AmenityBookScheduleView = ({
               ) : (
                 <div className="grid grid-cols-1 gap-2.5 sm:max-w-[706px] sm:grid-cols-3">
                   {slots.map((slot) => {
-                    const isBooked = slot.is_available === false;
+                    const isBooked =
+                      isDateBlocked || slot.is_available === false;
                     const isSelected = selectedSlotName === slot.slot_name;
                     return (
                       <button
@@ -191,7 +201,11 @@ const AmenityBookScheduleView = ({
                         <p className="text-xs font-semibold">{slot.slot_name}</p>
                         <p className="mt-1 text-[11px]">{slot.label}</p>
                         <p className="mt-1 text-[11px] font-medium">
-                          {isBooked ? "Booked" : "Available"}
+                          {isDateBlocked
+                            ? "Blocked"
+                            : isBooked
+                            ? "Booked"
+                            : "Available"}
                         </p>
                       </button>
                     );

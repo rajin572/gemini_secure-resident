@@ -20,7 +20,14 @@ const getDayState = (day?: IAmenityCalendarDay): TAmenityDayState => {
   return "available";
 };
 
-/** Day-level availability of one amenity for one month (calendar overview + blocked dates). */
+/** `blocked_date` may carry a time part ("2026-12-20T00:00:00.000000Z"); keep the day. */
+const toIsoDay = (value: string) => value.slice(0, 10);
+
+/**
+ * Day-level availability of one amenity for one month (calendar overview +
+ * blocked dates). The blocked-dates API wins: a date listed there is blocked
+ * even when calendar-overview-all says it is available.
+ */
 const useAmenityDayAvailability = (amenityId: number, monthKey: string) => {
   const args = { id: amenityId, month: monthKey };
   const options = { skip: !amenityId, refetchOnMountOrArgChange: true };
@@ -36,19 +43,22 @@ const useAmenityDayAvailability = (amenityId: number, monthKey: string) => {
   const days = useMemo(() => {
     const map = new Map<string, IAmenityDayInfo>();
     overviewData?.data?.data?.forEach((day) => {
-      map.set(day.date, {
+      map.set(toIsoDay(day.date), {
         state: getDayState(day),
         reason: day.block_reason ?? undefined,
       });
     });
     blockedData?.data?.data?.forEach((blocked) => {
-      map.set(blocked.blocked_date, {
+      const isoDay = toIsoDay(blocked.blocked_date);
+      map.set(isoDay, {
         state: "blocked",
-        reason: blocked.reason ?? map.get(blocked.blocked_date)?.reason,
+        reason: blocked.reason ?? map.get(isoDay)?.reason,
       });
     });
     return map;
   }, [overviewData, blockedData]);
+
+  const isBlocked = (isoDay: string) => days.get(isoDay)?.state === "blocked";
 
   const isUnavailable = (isoDay: string) => {
     const state = days.get(isoDay)?.state;
@@ -58,6 +68,7 @@ const useAmenityDayAvailability = (amenityId: number, monthKey: string) => {
   return {
     days,
     isUnavailable,
+    isBlocked,
     isFetching: isOverviewFetching || isBlockedFetching,
   };
 };

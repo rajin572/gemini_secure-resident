@@ -40,7 +40,7 @@ const AmenityAvailabilityView = ({
   const [selectedDate, setSelectedDate] = useState(formatIsoDay(new Date()));
   const month = months.find((item) => item.key === monthKey) ?? months[0];
 
-  const { days, isUnavailable } = useAmenityDayAvailability(
+  const { days, isUnavailable, isBlocked } = useAmenityDayAvailability(
     amenity.id,
     month.key
   );
@@ -202,7 +202,11 @@ const AmenityAvailabilityView = ({
                         </button>
                       ) : (
                         <span className="inline-flex h-7 shrink-0 items-center rounded-md bg-slate-100 px-3 text-xs font-medium text-slate-900">
-                          {slot.is_available === false ? "Booked" : "Unavailable"}
+                          {isBlocked(selectedDate)
+                            ? "Blocked"
+                            : slot.is_available === false
+                            ? "Booked"
+                            : "Unavailable"}
                         </span>
                       )}
                     </div>

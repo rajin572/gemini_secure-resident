@@ -7,6 +7,7 @@ import ReuseableForm from "@/Components/ui/CustomUi/ReuseForm/ReuseableForm";
 import { FormCheckbox } from "@/Components/ui/CustomUi/ReuseForm/Form";
 import { FieldGroup } from "@/Components/ui/field";
 import { Button } from "@/Components/ui/button";
+import PillRadioField from "@/Components/Dashboard/shared/PillRadioField";
 import { IAmenity } from "@/types";
 import {
   amenityPaymentSchema,
@@ -20,6 +21,7 @@ import { formatIsoDay } from "./amenityCalendarUtils";
 import {
   AMENITY_CURRENCY,
   OFFICE_PAYMENT_ACCEPTED,
+  OFFLINE_PAYMENT_TYPE_OPTIONS,
   DEFAULT_PAY_BY_HOURS,
   formatJmd,
   formatPayByLong,
@@ -63,7 +65,7 @@ const AmenityPaymentView = ({
 
   const form = useForm<AmenityPaymentFormValues>({
     resolver: zodResolver(amenityPaymentSchema),
-    defaultValues: { agreeTerms: false },
+    defaultValues: { offlinePaymentType: "cash", agreeTerms: false },
   });
 
   const slot = amenity.available_booking_slots?.find(
@@ -78,8 +80,18 @@ const AmenityPaymentView = ({
     holdHours
   );
 
-  const handleSubmit = async () => {
+  // A free amenity has nothing to pay at the office.
+  const isFree = pricing.total === 0;
+
+  const handleSubmit = async (values: AmenityPaymentFormValues) => {
     if (!slot) return;
+    const paymentFields = isFree
+      ? { payment_method: "free", payment_status: "not_applicable" }
+      : {
+          payment_method: "offline",
+          offline_payment_type: values.offlinePaymentType,
+          payment_status: "unpaid",
+        };
     const res = await tryCatchWrapper(
       createBooking,
       {
@@ -92,8 +104,7 @@ const AmenityPaymentView = ({
           attendees: Number(schedule.attendees),
           lot_number: schedule.lotNumber,
           event_title: schedule.eventTitle.trim(),
-          payment_method: "offline",
-          payment_status: "unpaid",
+          ...paymentFields,
           currency: AMENITY_CURRENCY,
         }),
       },
@@ -153,6 +164,17 @@ const AmenityPaymentView = ({
                 </span>
               </div>
             </div>
+
+            {!isFree && (
+              <PillRadioField
+                control={form.control}
+                name="offlinePaymentType"
+                label="How will you pay at the office?"
+                labelClassName="text-xs! font-normal! text-slate-900!"
+                options={OFFLINE_PAYMENT_TYPE_OPTIONS}
+                className="grid-cols-3 min-[480px]:grid-cols-3"
+              />
+            )}
 
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 divide-y divide-slate-200">
               <OfficeDetailRow label="Amount due at office">

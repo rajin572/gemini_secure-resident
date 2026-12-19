@@ -96,7 +96,7 @@ The optional `search` param on meetings and document library is not sent: the de
 | `useGetAmenityMyCalendarQuery` | `GET /v1/amenities/{id}/calendar-overview-my` | `month` | `data.data[].{date, has_my_booking}` |
 | `useGetMyAmenityBookingsQuery` | `GET /v1/my-bookings` | `page` 1, `per_page` 50; Calendar View adds `date` (`search` not sent) | booking rows with `amenity` + `passes`, `data.total` |
 | `useGetAmenityBookingDetailsQuery` | `GET /v1/booking-details/{id}` | — | booking + `amenity.{amenity_name, office_payment_location, office_payment_hours}` + `passes[]` |
-| `useCreateAmenityBookingMutation` | `POST /v1/amenity-bookings` | form-data: `amenity_id`, `booking_date`, `slot_name`, `start_time`, `end_time` (`HH:mm` from the slot), `attendees`, `lot_number` (`Lot {resident.lot_number}`), `event_title`, `payment_method=offline`, `payment_status=unpaid`, `currency=jmd` (no `payment_intent_id` while online payment is hidden) | `success`, `data.id` if present |
+| `useCreateAmenityBookingMutation` | `POST /v1/amenity-bookings` | form-data: `amenity_id`, `booking_date`, `slot_name`, `start_time`, `end_time` (`HH:mm` from the slot), `attendees`, `lot_number` (`Lot {resident.lot_number}`), `event_title`, `payment_method=offline` + `offline_payment_type` (`cash` \| `bank_transfer` \| `cheque`, picked by the resident) + `payment_status=unpaid` — or `payment_method=free` + `payment_status=not_applicable` when the total is 0 — and `currency=jmd` (no `payment_intent_id` while online payment is hidden) | `success`, `data.id` if present |
 | `useCancelAmenityBookingMutation` | `POST /v1/amenity-bookings/{id}` | no body | `success` |
 
 ---
@@ -177,8 +177,8 @@ The optional `search` param on meetings and document library is not sent: the de
 - `community_id` comes from `/auth/me`; meetings and bylaws queries wait for it (`skip` until known).
 - `formatClockTime` / `formatTimeRange` were added to `utils/dateFormet.ts` and are now shared by Notices and Meetings.
 - **Amenities:** online payment is hidden (user: offline only until the client names the provider), so the card list, Add Card modal, Generate QR and "Pay Online Now" were removed, along with `ISavedPaymentCard`, `TAmenityPaymentMode`, `addPaymentCardSchema`. `allow_online_payment` is typed but unused until online payment returns; `allow_pay_later` is ignored (every sample has `false`, but offline is the only method).
-- **Blocked dates disable the whole day** (user rule), even when only one slot is blocked.
-- `payment_method=offline` is **not in the Postman body**; it was added because the booking response has `payment_method` (defaulting to `online`) and `offline_payment_type`. Remove it if the backend rejects it.
+- **Blocked dates disable the whole day** (user rule), even when only one slot is blocked. **The blocked-dates API has priority** (user rule, 2026-12-20): a date in `blocked-dates` is blocked even if `calendar-overview-all` / the details' `is_available` say it is available — the calendar greys it out, and on Availability / Book Schedule its slots show "Blocked" and cannot be picked. `blocked_date` is cut to `yyyy-MM-dd` in case it carries a time part.
+- Postman body (2026-12-20): `payment_method` = `online` \| `offline` \| `free`; `offline_payment_type` = `cash` \| `bank_transfer` \| `cheque` (required when offline); `payment_status` = `unpaid` \| `paid` \| `refunded` \| `not_applicable`. The Payment screen has a Cash / Bank Transfer / Cheque picker (default Cash); free amenities send `free` / `not_applicable` and hide the picker.
 - My Bookings loads `per_page` 50 and filters by status client-side (the API has no status param). The Community tab count and the sub-tab count share one cached request (`MY_BOOKINGS_ARGS`).
 - Missing text fields fall back to an **empty string** (user rule, 2026-12-19) — no invented placeholder text (office location/hours, cancellation rules, operating hours, receipt fields, amenity name).
 - `FormDatePicker` got optional `disabledDate` and `onMonthChange` props and now opens on the selected date's month (`defaultMonth`).
@@ -233,7 +233,7 @@ The optional `search` param on meetings and document library is not sent: the de
 - [ ] Notification deep link: a `notice` notification currently opens the Notices tab only. If its `data` carries a notice id (e.g. `notice_id`), it can open the detail directly.
 - [ ] Live network check with a verified resident account.
 - [ ] Amenities: payment provider name for online payment (then restore the online option, `allow_online_payment` decides if it is enabled, and send `payment_intent_id`).
-- [ ] Amenities: does `POST /v1/amenity-bookings` accept `payment_method=offline`? What does the create response return (is `data.id` there)?
+- [ ] Amenities: what does the `POST /v1/amenity-bookings` create response return (is `data.id` there)?
 - [ ] Amenities: booking status values besides `pending` / `confirmed` (cancelled? completed? rejected?) and whether `booking_reference` will be filled (used as the access code).
 - [ ] Amenities: `office_payment_location` / `office_payment_hours` are null on every amenity — fill them in the admin, otherwise those rows stay empty.
 - [ ] Amenities: should a single blocked slot block the whole day (current rule) or only that slot? Should slots that already started today be bookable (the backend says `is_available: true`)?

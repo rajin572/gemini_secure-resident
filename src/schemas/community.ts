@@ -19,6 +19,7 @@ export type AmenityBookingFormValues = z.infer<
 >;
 
 export const amenityPaymentSchema = z.object({
+  offlinePaymentType: z.enum(["cash", "bank_transfer", "cheque"]),
   agreeTerms: z.boolean().refine((val) => val === true, {
     message: "Please agree to the Amenity Booking Terms & Conditions",
   }),
