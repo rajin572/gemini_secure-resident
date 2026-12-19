@@ -87,7 +87,8 @@ const AmenityBookingDetailView = ({
 
   const status = getBookingStatus(booking);
   const isPaymentPending = status === "Payment Pending";
-  const canCancel = status === "Upcoming" || isPaymentPending;
+  // Confirmed (paid) bookings can't be cancelled; only pending ones can.
+  const canCancel = isPaymentPending;
   const amenityName =
     booking.amenity?.amenity_name ?? listBooking?.amenity?.amenity_name ?? "";
   const location =
