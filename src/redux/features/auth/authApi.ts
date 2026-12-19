@@ -26,7 +26,8 @@ const authApi = baseApi.injectEndpoints({
       query: (req) => ({
         url: `${auth_url}/login`,
         method: "POST",
-        body: toFormData(req.body),
+        // The server drops the connection when login comes as form-data; JSON works.
+        body: req.body,
       }),
       invalidatesTags: [tagTypes.auth],
     }),

@@ -26,7 +26,7 @@
 
 ## 2. Endpoints
 
-All paths are relative to `VITE_PUBLIC_SERVER_URL` (`.../api`). All bodies are **form-data**. Hooks live in `redux/features/auth/authApi.ts`; types in `types/Auth.type.ts`.
+All paths are relative to `VITE_PUBLIC_SERVER_URL` (`.../api`). All bodies are **form-data**, except login, which goes as **JSON** (the server drops the connection on a form-data login). Hooks live in `redux/features/auth/authApi.ts`; types in `types/Auth.type.ts`.
 
 | Hook | Method & URL | Auth | Body | Response used |
 |---|---|---|---|---|
