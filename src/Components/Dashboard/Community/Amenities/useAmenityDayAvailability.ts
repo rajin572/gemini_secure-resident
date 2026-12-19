@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import {
   useGetAmenityBlockedDatesQuery,
   useGetAmenityCalendarOverviewQuery,
@@ -19,6 +19,10 @@ const getDayState = (day?: IAmenityCalendarDay): TAmenityDayState => {
   if (day.booked_slots > 0 || day.blocked_slots > 0) return "partial";
   return "available";
 };
+
+/** Compare slot names loosely: case, spacing and –/- differences ignored. */
+const normalizeSlot = (value?: string | null) =>
+  (value ?? "").toLowerCase().replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
 
 /** `blocked_date` may carry a time part ("2026-12-20T00:00:00.000000Z"); keep the day. */
 const toIsoDay = (value: string) => value.slice(0, 10);
@@ -58,7 +62,25 @@ const useAmenityDayAvailability = (amenityId: number, monthKey: string) => {
     return map;
   }, [overviewData, blockedData]);
 
-  const isBlocked = (isoDay: string) => days.get(isoDay)?.state === "blocked";
+  /**
+   * Days are never disabled for a block; the slot shows "Blocked" instead,
+   * whatever the overview / details say (blocked-dates wins). An entry without
+   * a slot_name blocks every slot of that day. The API's `slot_name` holds the
+   * slot's label ("Afternoon (1:30 PM – 5:30 PM)"), so match name or label.
+   */
+  const isSlotBlocked = useCallback(
+    (isoDay: string, slot: { slot_name: string; label?: string | null }) =>
+      (blockedData?.data?.data ?? []).some((blocked) => {
+        if (toIsoDay(blocked.blocked_date) !== isoDay) return false;
+        const blockedSlot = normalizeSlot(blocked.slot_name);
+        return (
+          !blockedSlot ||
+          blockedSlot === normalizeSlot(slot.slot_name) ||
+          blockedSlot === normalizeSlot(slot.label)
+        );
+      }),
+    [blockedData]
+  );
 
   const isUnavailable = (isoDay: string) => {
     const state = days.get(isoDay)?.state;
@@ -68,7 +90,7 @@ const useAmenityDayAvailability = (amenityId: number, monthKey: string) => {
   return {
     days,
     isUnavailable,
-    isBlocked,
+    isSlotBlocked,
     isFetching: isOverviewFetching || isBlockedFetching,
   };
 };

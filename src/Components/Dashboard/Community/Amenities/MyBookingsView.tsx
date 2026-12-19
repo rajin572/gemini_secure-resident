@@ -8,6 +8,7 @@ import {
   formatTimeRange,
   getBookingCode,
   getBookingStatus,
+  STATUS_TAG_CLASS,
 } from "./amenityUtils";
 
 interface MyBookingsViewProps {
@@ -17,13 +18,6 @@ interface MyBookingsViewProps {
 }
 
 type TBookingFilter = "All" | TBookingStatus;
-
-const STATUS_TAG_CLASS: Record<TBookingStatus, string> = {
-  Upcoming: "bg-green-50 text-green-700",
-  "Payment Pending": "bg-amber-50 text-amber-700",
-  Cancelled: "bg-red-50 text-red-600",
-  Completed: "bg-slate-100 text-slate-700",
-};
 
 const MyBookingsView = ({
   bookings,

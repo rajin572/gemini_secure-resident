@@ -25,7 +25,11 @@ import {
   isOutsideBookingWindow,
   toMonthKey,
 } from "./amenityCalendarUtils";
-import { formatJmd, getAmenityPricing } from "./amenityUtils";
+import {
+  formatJmd,
+  getAmenityPricing,
+  hasSlotStarted,
+} from "./amenityUtils";
 import useAmenityDayAvailability from "./useAmenityDayAvailability";
 
 interface AmenityBookScheduleViewProps {
@@ -72,12 +76,10 @@ const AmenityBookScheduleView = ({
   const [visibleMonth, setVisibleMonth] = useState(
     toMonthKey(reservationDate ?? new Date())
   );
-  const { isUnavailable, isBlocked } = useAmenityDayAvailability(
+  const { isSlotBlocked } = useAmenityDayAvailability(
     amenity.id,
     visibleMonth
   );
-  // Blocked dates override the per-slot availability from the details API.
-  const isDateBlocked = !!isoDate && isBlocked(isoDate);
 
   const { data: detailData, isFetching: isSlotsFetching } =
     useGetAmenityDetailsQuery(
@@ -97,15 +99,15 @@ const AmenityBookScheduleView = ({
 
   useEffect(() => {
     if (isSlotsFetching || !isoDate) return;
-    if (isDateBlocked) {
-      if (selectedSlotName) form.setValue("slotName", "");
-      return;
-    }
+    const isOpen = (slot: (typeof slots)[number]) =>
+      slot.is_available !== false &&
+      !isSlotBlocked(isoDate, slot) &&
+      !hasSlotStarted(isoDate, slot.start_time);
     const current = slots.find((slot) => slot.slot_name === selectedSlotName);
-    if (current?.is_available !== false && current) return;
-    const firstOpen = slots.find((slot) => slot.is_available !== false);
+    if (current && isOpen(current)) return;
+    const firstOpen = slots.find(isOpen);
     form.setValue("slotName", firstOpen?.slot_name ?? "");
-  }, [slots, isSlotsFetching, isoDate, isDateBlocked, selectedSlotName, form]);
+  }, [slots, isSlotsFetching, isoDate, selectedSlotName, isSlotBlocked, form]);
 
   const pricing = getAmenityPricing(amenity);
 
@@ -152,8 +154,7 @@ const AmenityBookScheduleView = ({
               startMonth={new Date(`${months[0].key}-01T00:00:00`)}
               endMonth={new Date(`${months[months.length - 1].key}-01T00:00:00`)}
               disabledDate={(date) =>
-                isOutsideBookingWindow(date, amenity.advance_booking_limit) ||
-                isUnavailable(formatIsoDay(date))
+                isOutsideBookingWindow(date, amenity.advance_booking_limit)
               }
               onMonthChange={(month) => setVisibleMonth(toMonthKey(month))}
               triggerClassName="h-11 bg-white! border-slate-200! text-slate-900! text-sm! font-normal! rounded-lg! shadow-none! justify-between flex-row-reverse"
@@ -176,8 +177,14 @@ const AmenityBookScheduleView = ({
               ) : (
                 <div className="grid grid-cols-1 gap-2.5 sm:max-w-[706px] sm:grid-cols-3">
                   {slots.map((slot) => {
+                    const isStarted =
+                      !!isoDate && hasSlotStarted(isoDate, slot.start_time);
+                    const isSlotBlockedHere =
+                      !!isoDate && isSlotBlocked(isoDate, slot);
                     const isBooked =
-                      isDateBlocked || slot.is_available === false;
+                      slot.is_available === false ||
+                      isSlotBlockedHere ||
+                      isStarted;
                     const isSelected = selectedSlotName === slot.slot_name;
                     return (
                       <button
@@ -201,10 +208,12 @@ const AmenityBookScheduleView = ({
                         <p className="text-xs font-semibold">{slot.slot_name}</p>
                         <p className="mt-1 text-[11px]">{slot.label}</p>
                         <p className="mt-1 text-[11px] font-medium">
-                          {isDateBlocked
+                          {isSlotBlockedHere
                             ? "Blocked"
-                            : isBooked
+                            : slot.is_available === false
                             ? "Booked"
+                            : isStarted
+                            ? "Time Passed"
                             : "Available"}
                         </p>
                       </button>

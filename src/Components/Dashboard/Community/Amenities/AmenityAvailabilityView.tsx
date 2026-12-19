@@ -13,6 +13,7 @@ import {
 import {
   formatJmd,
   getAmenityPricing,
+  hasSlotStarted,
   parseIsoDay,
 } from "./amenityUtils";
 import useAmenityDayAvailability from "./useAmenityDayAvailability";
@@ -40,7 +41,7 @@ const AmenityAvailabilityView = ({
   const [selectedDate, setSelectedDate] = useState(formatIsoDay(new Date()));
   const month = months.find((item) => item.key === monthKey) ?? months[0];
 
-  const { days, isUnavailable, isBlocked } = useAmenityDayAvailability(
+  const { days, isSlotBlocked } = useAmenityDayAvailability(
     amenity.id,
     month.key
   );
@@ -52,11 +53,12 @@ const AmenityAvailabilityView = ({
 
   const slots = detailData?.data?.available_booking_slots ?? [];
   const pricing = getAmenityPricing(amenity);
-  const isSelectedDateClosed =
-    isOutsideBookingWindow(
-      parseIsoDay(selectedDate),
-      amenity.advance_booking_limit
-    ) || isUnavailable(selectedDate);
+  // Only dates outside the booking window are closed. Booked or blocked days
+  // stay selectable; each slot shows Booked / Blocked / Time Passed.
+  const isSelectedDateClosed = isOutsideBookingWindow(
+    parseIsoDay(selectedDate),
+    amenity.advance_booking_limit
+  );
 
   return (
     <div className="space-y-6">
@@ -124,7 +126,8 @@ const AmenityAvailabilityView = ({
                   amenity.advance_booking_limit
                 );
                 const isSelected = selectedDate === isoDay;
-                const isDisabled = isOutside || isUnavailable(isoDay);
+                // Only past days / days beyond the booking limit are disabled.
+                const isDisabled = isOutside;
                 return (
                   <button
                     key={isoDay}
@@ -139,9 +142,9 @@ const AmenityAvailabilityView = ({
                         : isOutside
                         ? "border-transparent bg-white text-slate-300 cursor-not-allowed"
                         : info?.state === "blocked"
-                        ? "border-slate-200 bg-slate-100 text-slate-400 line-through cursor-not-allowed"
+                        ? "border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
                         : info?.state === "booked"
-                        ? "border-red-200 bg-red-50 text-red-600 cursor-not-allowed"
+                        ? "border-red-200 bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
                         : info?.state === "partial"
                         ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 cursor-pointer"
                         : "border-transparent bg-green-50/70 text-slate-900 hover:bg-green-100/70 cursor-pointer"
@@ -175,8 +178,17 @@ const AmenityAvailabilityView = ({
             ) : (
               <div className="mt-3 space-y-3">
                 {slots.map((slot) => {
+                  const isStarted = hasSlotStarted(
+                    selectedDate,
+                    slot.start_time
+                  );
+                  const isBooked = slot.is_available === false;
+                  const isSlotBlockedHere = isSlotBlocked(selectedDate, slot);
                   const canReserve =
-                    slot.is_available !== false && !isSelectedDateClosed;
+                    !isBooked &&
+                    !isSlotBlockedHere &&
+                    !isSelectedDateClosed &&
+                    !isStarted;
                   return (
                     <div
                       key={slot.slot_name}
@@ -202,10 +214,12 @@ const AmenityAvailabilityView = ({
                         </button>
                       ) : (
                         <span className="inline-flex h-7 shrink-0 items-center rounded-md bg-slate-100 px-3 text-xs font-medium text-slate-900">
-                          {isBlocked(selectedDate)
+                          {isSlotBlockedHere
                             ? "Blocked"
-                            : slot.is_available === false
+                            : isBooked
                             ? "Booked"
+                            : isStarted
+                            ? "Time Passed"
                             : "Unavailable"}
                         </span>
                       )}

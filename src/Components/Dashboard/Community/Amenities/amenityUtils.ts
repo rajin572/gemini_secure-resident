@@ -81,6 +81,10 @@ export const getBookingStart = (isoDay: string, time?: string | null) => {
   return start;
 };
 
+/** True once a slot's start time on `isoDay` has passed (today's earlier slots). */
+export const hasSlotStarted = (isoDay: string, startTime?: string | null) =>
+  !!startTime && getBookingStart(isoDay, startTime).getTime() <= Date.now();
+
 export const getBookingStatus = (booking: IAmenityBooking): TBookingStatus => {
   const status = booking.booking_status?.toLowerCase();
   if (status === "cancelled" || status === "canceled" || status === "rejected")
@@ -113,3 +117,11 @@ export const formatPayByLong = (date: Date) =>
 /** e.g. "Mon, 26 Oct, 9:00 AM" */
 export const formatPayByShort = (date: Date) =>
   format(date, "EEE, d MMM, h:mm a");
+
+/** Status pill colours shared by My Bookings and Calendar View. */
+export const STATUS_TAG_CLASS: Record<TBookingStatus, string> = {
+  Upcoming: "bg-green-50 text-green-700",
+  "Payment Pending": "bg-amber-50 text-amber-700",
+  Cancelled: "bg-red-50 text-red-600",
+  Completed: "bg-slate-100 text-slate-700",
+};

@@ -263,10 +263,7 @@ const AmenitiesTab = () => {
           )}
 
           {subTab === "calendar" && (
-            <AmenityCalendarView
-              amenities={amenities}
-              onViewDetails={openBooking}
-            />
+            <AmenityCalendarView onViewDetails={openBooking} />
           )}
         </>
       )}

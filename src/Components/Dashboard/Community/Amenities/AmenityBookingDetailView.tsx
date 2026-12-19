@@ -20,7 +20,6 @@ import {
   formatPayByShort,
   formatTimeRange,
   getAmenityPricing,
-  getBookingCode,
   getBookingStart,
   getBookingStatus,
   getPayByDate,
@@ -131,6 +130,10 @@ const AmenityBookingDetailView = ({
     }
   };
 
+  // A completed booking's passes can no longer be used.
+  const isCompleted = status === "Completed";
+  const disabledButton =
+    "inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-400 cursor-not-allowed";
   const outlineButton =
     "inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 cursor-pointer";
   const infoItems = [
@@ -148,7 +151,7 @@ const AmenityBookingDetailView = ({
       <CommunityBackButton label="Back to My Bookings" onClick={onBack} />
 
       <div className="max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-[#071e46] px-6 py-6 sm:pr-[98px] text-white">
+        <div className="bg-[#071e46] px-6 py-6 text-white">
           <div className="min-w-0">
             {isPaymentPending ? (
               <p className="text-sm font-semibold text-[#fbb32f]">
@@ -161,13 +164,6 @@ const AmenityBookingDetailView = ({
               {amenityName}
             </h2>
             {location && <p className="mt-1 text-sm text-white">{location}</p>}
-          </div>
-
-          <div className="text-left sm:text-right">
-            <p className="text-sm text-white">Access Code</p>
-            <p className="text-lg font-mono font-semibold leading-6 text-white">
-              {isPaymentPending ? "After payment" : getBookingCode(booking)}
-            </p>
           </div>
         </div>
 
@@ -243,8 +239,14 @@ const AmenityBookingDetailView = ({
                 {passes.length > 0 && status !== "Cancelled" && (
                   <button
                     type="button"
+                    disabled={isCompleted}
+                    title={isCompleted ? "This booking is completed" : undefined}
                     onClick={() => downloadBookingPasses(booking, amenityName)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] px-4 text-sm font-medium text-white transition-colors cursor-pointer"
+                    className={
+                      isCompleted
+                        ? disabledButton
+                        : "inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] px-4 text-sm font-medium text-white transition-colors cursor-pointer"
+                    }
                   >
                     <Download className="size-4" />
                     <span>Download Passes</span>
@@ -265,8 +267,10 @@ const AmenityBookingDetailView = ({
                 {passes.length > 0 && status !== "Cancelled" && (
                   <button
                     type="button"
+                    disabled={isCompleted}
+                    title={isCompleted ? "This booking is completed" : undefined}
                     onClick={() => onShowQrPass(booking)}
-                    className={outlineButton}
+                    className={isCompleted ? disabledButton : outlineButton}
                   >
                     <QrCode className="size-4" />
                     <span>Show QR Pass</span>
