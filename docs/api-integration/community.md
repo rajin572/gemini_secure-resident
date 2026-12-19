@@ -1,9 +1,9 @@
 # Community — API Integration
 
-**Status:** 🔶 Notices, E-Voting, Incidents, Meetings, Bylaws wired, stub-verified, not live-tested · **Last updated:** 2026-12-12
+**Status:** 🔶 Notices, E-Voting, Incidents, Meetings, Bylaws, Amenities wired (Amenities GETs live-verified; booking/cancel POSTs stub-verified) · **Last updated:** 2026-12-19
 **Source of truth for endpoints:** Notices — the user's request on 2026-12-12 (responses pasted; screenshots not attached, so URL/params come from the response's paginator). E-Voting, Incidents, Meetings, Bylaws (Document Library) — Postman collection "Gemini Secure" (screenshots + responses in the requests).
 
-Amenities is skipped for now (user request) and is the only part still on dummy data (`communityDummyData.ts`: amenities, bookings, saved cards; the Amenities tab count). The hub header counts are all real now.
+Every Community tab now uses real data. Amenities was wired on 2026-12-19 from `api.md` + Postman screenshots ("Amenities" / "Amenity Bookings" / "Amenity Block" folders). `communityDummyData.ts`, the invented `communityApi.ts` and the amenity stock photos are deleted. Online payment is hidden for now (offline / pay-at-office only) until the client names the payment provider.
 
 ---
 
@@ -27,6 +27,16 @@ Amenities is skipped for now (user request) and is the only part still on dummy 
 | Meetings tab (meeting pills + detail + RSVP) | `/admin/community?tab=meetings` | `Meetings/MeetingsTab.tsx`, `MeetingDetailCard.tsx`, `RsvpOptions.tsx` | meetings list, meeting details, confirm attendance | 🔶 |
 | Bylaws tab | `/admin/community?tab=bylaws` | `Bylaws/BylawsTab.tsx` | document library list | 🔶 |
 | All Updates → Incidents, Meetings, Bylaws cards + quick cards + header counts | `/admin/community` | `CommunityPage.tsx`, `AllUpdatesTab.tsx` | the three list endpoints (page 1) | 🔶 |
+| Tab label `Amenities (n)` + sub-tab `My Bookings (n)` | `/admin/community?tab=amenities` | `CommunityPage.tsx`, `Amenities/AmenitiesTab.tsx` | my bookings `total` | ✅ GET live |
+| Amenities grid | same | `Amenities/AmenitiesGridView.tsx`, `AmenityImage.tsx` | amenity list | ✅ GET live |
+| Facility Detail (sub-screen) | same | `Amenities/AmenityDetailView.tsx` | amenity details (`date` = today) | ✅ GET live |
+| Availability calendar (sub-screen) | same | `Amenities/AmenityAvailabilityView.tsx`, `useAmenityDayAvailability.ts` | calendar overview all, blocked dates, amenity details (`date` = picked day) | ✅ GET live |
+| Book Schedule (sub-screen) | same | `Amenities/AmenityBookScheduleView.tsx`, `schemas/community.ts` | amenity details, calendar overview all, blocked dates, me | ✅ GET live |
+| Payment → Reserve Slot · Pay at Office | same | `Amenities/AmenityPaymentView.tsx` | add amenity booking | 🔶 stub |
+| My Bookings | same | `Amenities/MyBookingsView.tsx` | my bookings | 🔶 GET live (0 rows), rendering stub-checked |
+| Booking Details + Cancel + Receipt + Office modal | same | `Amenities/AmenityBookingDetailView.tsx`, `amenityPassDownload.ts` | booking details, cancel amenity booking | 🔶 stub |
+| QR Pass | same | `Amenities/AmenityQrPassView.tsx` | booking details `passes[]` | 🔶 stub |
+| Calendar View (my bookings) | same | `Amenities/AmenityCalendarView.tsx` | calendar overview my, my bookings (`date`) | ✅ GET live |
 
 ---
 
@@ -75,9 +85,34 @@ Paths are relative to `VITE_PUBLIC_SERVER_URL` (`.../api`), Bearer auth. Hooks a
 
 The optional `search` param on meetings and document library is not sent: the design has no search there.
 
+**Amenities** — `redux/features/amenity/amenityApi.ts`, types `types/amenity.type.ts`, tags `amenity` (amenity data) and `amenityBooking` (bookings, calendars, slot availability; both mutations invalidate it).
+
+| Hook | Method & URL | Body / params | Response used |
+|---|---|---|---|
+| `useGetAmenitiesQuery` | `GET /v1/amenities` | `community_id` (from `/auth/me`), `page` 1, `per_page` 50, `status=active` (Postman also has `search`, `category`, `creator_id` — not sent, no UI) | `data.data[].{id, amenity_image, amenity_name, category, description, capacity, rental_fee, …}` |
+| `useGetAmenityDetailsQuery` | `GET /v1/amenities/{id}` | `date` (`yyyy-MM-dd`) | all amenity fields + `available_booking_slots[].{slot_name, start_time, end_time, label, is_available}` |
+| `useGetAmenityCalendarOverviewQuery` | `GET /v1/amenities/{id}/calendar-overview-all` | `month` (`yyyy-MM`) | `data.data[].{date, booked_slots, blocked_slots, available_slots, is_fully_booked, block_reason}` |
+| `useGetAmenityBlockedDatesQuery` | `GET /v1/amenities/{id}/blocked-dates` | `month`, `per_page` 100 | `data.data[].{blocked_date, slot_name, reason}` |
+| `useGetAmenityMyCalendarQuery` | `GET /v1/amenities/{id}/calendar-overview-my` | `month` | `data.data[].{date, has_my_booking}` |
+| `useGetMyAmenityBookingsQuery` | `GET /v1/my-bookings` | `page` 1, `per_page` 50; Calendar View adds `date` (`search` not sent) | booking rows with `amenity` + `passes`, `data.total` |
+| `useGetAmenityBookingDetailsQuery` | `GET /v1/booking-details/{id}` | — | booking + `amenity.{amenity_name, office_payment_location, office_payment_hours}` + `passes[]` |
+| `useCreateAmenityBookingMutation` | `POST /v1/amenity-bookings` | form-data: `amenity_id`, `booking_date`, `slot_name`, `start_time`, `end_time` (`HH:mm` from the slot), `attendees`, `lot_number` (`Lot {resident.lot_number}`), `event_title`, `payment_method=offline`, `payment_status=unpaid`, `currency=jmd` (no `payment_intent_id` while online payment is hidden) | `success`, `data.id` if present |
+| `useCancelAmenityBookingMutation` | `POST /v1/amenity-bookings/{id}` | no body | `success` |
+
 ---
 
 ## 3. How each flow works
+
+**Amenities**
+- **Grid** → price is `rental_fee` ("Free" when 0), plus `capacity`. Image label = `category` (else `amenity_type`).
+- **Facility Detail** → details with today's `date`. No "Available" pill. Subtext = `operating_days · Standard {booking_duration}-hour slots · Bookings open up to {advance_booking_limit} days in advance`. Slots show Available/Booked from `is_available`. Provided On Site = `included_items_and_gear`, rules = `rules_and_bylaws`, footer = `cancellation_rules`. `pricing_type = "Direct Rental Charge"` → only the rental fee (no bond row anywhere, total = rental).
+- **Availability** → month buttons from this month to the month of today + `advance_booking_limit`. Each month loads calendar-overview-all + blocked-dates. Day colours: green available, amber partially booked, red fully booked (disabled), grey struck-through blocked (disabled, reason as tooltip), past / beyond the limit disabled. Picking a day loads details with that `date`; Reserve Slot only on `is_available` slots → Book Schedule pre-filled with the date + slot.
+- **Book Schedule** → the date picker disables past days, days beyond the limit, blocked and fully-booked days (loads the overview for the month on screen). Slots reload for the chosen date; booked ones are not clickable, and the first open slot is auto-picked. Attendees max = `capacity`. Lot Number = `Lot {resident.lot_number}`. Confirm → Payment (nothing is sent yet).
+- **Payment** → only "Pay at Office" (online hidden). Shows `office_payment_location` / `office_payment_hours` (empty when null), pay-by = now + `pay_by_deadline_hours` (capped at the slot start). Reserve Slot → POST booking → opens the new booking's details if `data.id` comes back, else My Bookings.
+- **My Bookings** → display status: `booking_status` cancelled/canceled/rejected → Cancelled, completed → Completed, `payment_status` unpaid → Payment Pending, else Upcoming. Filters are client-side. Code = `booking_reference`, else `#{id}`; pending shows "Pay at office".
+- **Booking Details** → details by id (merged with the list row for `location` and booking duration, which the details' `amenity` lacks). Pending: pay-by (`payment_due_at`, else `created_at` + hold hours), office notice/modal, QR disabled. Otherwise: Download Passes (CSV of `passes[]`), View Payment Receipt (modal: `receipt_no`, amount, method, `paid_at` — only when `payment_status = paid`), Show QR Pass. Cancel Booking (Upcoming / Payment Pending only) → ConfirmModal → cancel POST → My Bookings.
+- **QR Pass** → one QR per `passes[].pass_code` with Guest x of n arrows.
+- **Calendar View** → amenity dropdown (the API is per amenity); dots from calendar-overview-my `has_my_booking`; the right panel lists my bookings on the picked day (`my-bookings?date=`) for that amenity, cancelled hidden.
 
 - **Community page load** → `GET /v1/notices?page=1&per_page=9`. The first 3 items fill the All Updates card; `total` is the header count and the tab label count.
 - **Notices tab** → the same query (same args at page 1, so RTK Query serves it from cache / one request). Cards show `notice_type`, "Important" when `is_important`, `notice_title`, `description` (3 lines), and `created_at` as `7 Dec 2026, 02:40 PM`. Pagination appears only when `total > 9`. Empty → "No notices found."
@@ -141,6 +176,13 @@ The optional `search` param on meetings and document library is not sent: the de
 - Meetings details lack `has_responded`, so the detail merges the list item with the details response. The API does not say *which* RSVP the household chose, so no option is highlighted until the resident picks one in this session.
 - `community_id` comes from `/auth/me`; meetings and bylaws queries wait for it (`skip` until known).
 - `formatClockTime` / `formatTimeRange` were added to `utils/dateFormet.ts` and are now shared by Notices and Meetings.
+- **Amenities:** online payment is hidden (user: offline only until the client names the provider), so the card list, Add Card modal, Generate QR and "Pay Online Now" were removed, along with `ISavedPaymentCard`, `TAmenityPaymentMode`, `addPaymentCardSchema`. `allow_online_payment` is typed but unused until online payment returns; `allow_pay_later` is ignored (every sample has `false`, but offline is the only method).
+- **Blocked dates disable the whole day** (user rule), even when only one slot is blocked.
+- `payment_method=offline` is **not in the Postman body**; it was added because the booking response has `payment_method` (defaulting to `online`) and `offline_payment_type`. Remove it if the backend rejects it.
+- My Bookings loads `per_page` 50 and filters by status client-side (the API has no status param). The Community tab count and the sub-tab count share one cached request (`MY_BOOKINGS_ARGS`).
+- Missing text fields fall back to an **empty string** (user rule, 2026-12-19) — no invented placeholder text (office location/hours, cancellation rules, operating hours, receipt fields, amenity name).
+- `FormDatePicker` got optional `disabledDate` and `onMonthChange` props and now opens on the selected date's month (`defaultMonth`).
+- Removed: `communityApi.ts` (invented `/resident/community/*` URLs), `communityDummyData.ts`, `amenityPaymentUtils.ts`, old `IAmenityItem`/`IAmenitySlot`/`IAmenityBooking`/`IBookAmenityRequest`, the six `amenity-*.jpg` stock photos.
 - Removed: `ICommunityIncidentItem`, `ICommunityMeeting`, `ICommunityBylawDoc`, `ICreateCommunityIncidentRequest`, `IUpdateMeetingRsvpRequest`, the old `TIncidentStatus`/`TIncidentPriority`/`TRsvpChoice`, `DUMMY_INCIDENTS`, `DUMMY_MEETINGS`, `DUMMY_BYLAWS`, `DUMMY_COMMUNITY_SUMMARY`, and the invented incident/RSVP stubs in `communityApi.ts`.
 
 ---
@@ -150,6 +192,8 @@ The optional `search` param on meetings and document library is not sent: the de
 - Checked against `design-pic/5. Community` (notices grid and notice detail). Layout unchanged.
 - Card title clamped to 2 lines and description to 3 so long backend text does not break the grid; long `notice_type` truncates.
 - Added loading, empty and not-found states.
+- **Amenities (2026-12-19, still dummy data):** all 11 Amenities screens restyled to the user's updated design: grid cards (no description clamp, buttons pinned to bottom), Facility Detail (896px card, grey footer), Availability (no weekday row, Aug/Oct switch really changes month via `Amenities/amenityCalendarUtils.ts`), Book Schedule, QR Pass (real `qrcode.react` QR of the access code), My Bookings (plain-text filters; "Payment Pending" filter only appears when such a booking exists), Calendar (dots from non-cancelled bookings, empty state instead of a fallback booking). Breadcrumbs: "Facility Detail", "My Bookings", "Calendar". Dummy booking 1 is now Upcoming `AMN-4920` (screens 6–9); the Payment Pending state comes from the Pay Later flow. Amenity photos are still local stock images, not the design's.
+- **Amenities wired (2026-12-19):** design kept; changes driven by data/user notes: Facility Detail has no "Available" pill; Availability legend gained Partially Booked and Blocked; Payment shows only Pay at Office; Booking Details lost "Pay Online Now", gained a real receipt modal; QR Pass pages through guest passes; Calendar View gained an amenity dropdown. Loading/empty states added.
 
 ---
 
@@ -174,6 +218,9 @@ The optional `search` param on meetings and document library is not sent: the de
   - Meetings: clicking the meeting on All Updates opens it (`GET /v1/meetings/9`); In Person → `POST /v1/meetings/9/confirm-attendance` with `status=in_person`, header shows "RSVP: In Person", counts refetch; Join Stream links to `meeting_link`; the past meeting has RSVP disabled, the "ended" note, and no Join Stream.
   - Bylaws: list renders; Preview opens the viewer on the right document ("Attachment 2 of 2"); Download links to `attachment`.
   - Screenshots of All Updates, incident list/detail/form, meeting detail and bylaws checked.
+- **Amenities, live backend (2026-12-19, logged-in resident, real data):** `GET /v1/amenities?community_id=1&page=1&per_page=50&status=active` (4 amenities render), `GET /v1/amenities/1?date=2026-12-19` (Morning shows Booked), `GET /v1/amenities/1/calendar-overview-all?month=2026-12`, `GET /v1/amenities/1/blocked-dates?month=2026-12&per_page=100` (20 Dec greyed and disabled), `GET /v1/my-bookings?per_page=50&page=1`, `GET /v1/my-bookings?date=2026-12-19&per_page=50`, `GET /v1/amenities/4/calendar-overview-my?month=2026-12` — all 200. Schedule: Afternoon pre-selected from Availability, 25 attendees rejected (capacity 20).
+  - **Stubbed in the page (no booking written to the shared backend):** Reserve → `POST /v1/amenity-bookings` with `amenity_id=1, booking_date=2026-12-19, slot_name=Afternoon Slot, start_time=13:30, end_time=17:30, attendees=10, lot_number=Lot 989, event_title=…, payment_method=offline, payment_status=unpaid, currency=jmd` → My Bookings. With the `api.md` sample bookings: list shows Payment Pending / Upcoming, details (pending + paid) render, QR pass pages through passes, Cancel → `POST /v1/amenity-bookings/1` (no body) → My Bookings.
+  - **Not tested on amenities:** a real create/cancel response, a booking with `booking_reference`, the receipt modal with real data, CSV download.
 - **Not tested:** the live backend (no test login), pagination with more than 9 notices or elections, a server error on vote/nominate (handled by `tryCatchWrapper`).
 
 ---
@@ -185,7 +232,12 @@ The optional `search` param on meetings and document library is not sent: the de
 - [ ] Attachment file size, if the design's size line should come back.
 - [ ] Notification deep link: a `notice` notification currently opens the Notices tab only. If its `data` carries a notice id (e.g. `notice_id`), it can open the detail directly.
 - [ ] Live network check with a verified resident account.
-- [ ] Amenities, Incidents, Meetings, Bylaws, rest of the hub summary — still dummy.
+- [ ] Amenities: payment provider name for online payment (then restore the online option, `allow_online_payment` decides if it is enabled, and send `payment_intent_id`).
+- [ ] Amenities: does `POST /v1/amenity-bookings` accept `payment_method=offline`? What does the create response return (is `data.id` there)?
+- [ ] Amenities: booking status values besides `pending` / `confirmed` (cancelled? completed? rejected?) and whether `booking_reference` will be filled (used as the access code).
+- [ ] Amenities: `office_payment_location` / `office_payment_hours` are null on every amenity — fill them in the admin, otherwise those rows stay empty.
+- [ ] Amenities: should a single blocked slot block the whole day (current rule) or only that slot? Should slots that already started today be bookable (the backend says `is_available: true`)?
+- [ ] Amenities: Calendar View API is per amenity — is an "all my amenities" calendar endpoint planned? `booked_slots` shape in calendar-overview-my is unknown (always `[]`).
 - [ ] E-Voting: confirm the status values. The user listed `complete`, the sample responses send `completed`; both work.
 - [ ] E-Voting: is a pick required for **every** position, or exactly `max_selections` picks? The UI requires at least one per position that has candidates. `total_required_selections` is returned but its rule is unclear.
 - [ ] E-Voting: `vote_receipt` shape, to show the real receipt (time, voter) instead of the client time.
@@ -207,3 +259,6 @@ The optional `search` param on meetings and document library is not sent: the de
 
 - **2026-12-12** — User: integrate **E-Voting** (Postman `Election → Resident`: get all elections list, get election details, apply for nomination, cast vote, get voting result). Design may change to keep the project consistent. Statuses: `upcoming, nomination, voting_open, voting_closed, complete`. Upcoming → no vote/nominate buttons. Nomination → Apply for Nomination button; a resident can apply for **one** position only. Voting open → cast vote. Complete → show voting results.
 - **2026-12-12** — User asked to integrate Community APIs, **skipping Amenities for now**. First: Notices — get notice list and get notice details, with the list and details responses pasted. Screenshots for URL/method/params were referenced but not attached; used `GET /v1/notices` (`page`, `per_page`) and `GET /v1/notices/{id}` from the response's paginator `path`.
+- **2026-12-19** — User sent 11 updated Amenities designs (grid, facility detail, availability, book schedule, payment online / pay later, booking details upcoming / pending, QR pass, my bookings, calendar) and asked to update the design. Done on dummy data; every screen checked in the browser against the attachments.
+- **2026-12-19** — User: integrate every API in `api.md` (amenity list, details, calendar overview all, blocked dates, add booking, cancel booking, my bookings, booking details, calendar overview my) using the attached Postman screenshots. Rules: list shows `rental_fee` + `capacity`; no Available pill on details; Direct Rental Charge → only rental fee; "Standard N-hour slots" from `booking_duration`, "up to N days" from `advance_booking_limit`; slots clickable only when `is_available`, else Booked; blocked dates not selectable; online payment hidden for now (disabled when `allow_online_payment` is false), offline payment only until the client names the provider.
+- **2026-12-19** — User: fallback data must be an empty string. Removed the invented office location/hours text, the cancellation-rules and operating-hours placeholders, the receipt "—" and the "Amenity" name fallback.

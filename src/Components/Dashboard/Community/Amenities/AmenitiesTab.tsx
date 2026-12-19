@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { format } from "date-fns";
-import {
-  IAmenityBooking,
-  IAmenityItem,
-  ISavedPaymentCard,
-  TAmenityPaymentMode,
-  TAmenitySubTab,
-} from "@/types";
+import { IAmenity, IAmenityBooking, TAmenitySubTab } from "@/types";
 import { AmenityBookingFormValues } from "@/schemas/community";
 import { useBreadcrumbDetail } from "@/hooks/useBreadcrumbDetail";
+import useCommunityId from "@/hooks/useCommunityId";
+import SpinLoader from "@/Components/ui/CustomUi/SpinLoader";
+import {
+  useGetAmenitiesQuery,
+  useGetMyAmenityBookingsQuery,
+} from "@/redux/features/amenity/amenityApi";
 import AmenitiesGridView from "./AmenitiesGridView";
 import AmenityDetailView from "./AmenityDetailView";
 import AmenityAvailabilityView from "./AmenityAvailabilityView";
@@ -18,6 +17,11 @@ import MyBookingsView from "./MyBookingsView";
 import AmenityBookingDetailView from "./AmenityBookingDetailView";
 import AmenityQrPassView from "./AmenityQrPassView";
 import AmenityCalendarView from "./AmenityCalendarView";
+import {
+  AMENITY_LIST_ARGS,
+  MY_BOOKINGS_ARGS,
+  parseIsoDay,
+} from "./amenityUtils";
 import { cn } from "@/lib/utils";
 
 type AmenitySubScreen =
@@ -31,7 +35,7 @@ type AmenitySubScreen =
 
 const SCREEN_BREADCRUMBS: Record<AmenitySubScreen, string | undefined> = {
   list: undefined,
-  detail: "Amenity Details",
+  detail: "Facility Detail",
   availability: "Availability",
   schedule: "Book Schedule",
   payment: "Payment",
@@ -39,184 +43,152 @@ const SCREEN_BREADCRUMBS: Record<AmenitySubScreen, string | undefined> = {
   qrPass: "QR Pass",
 };
 
-interface AmenitiesTabProps {
-  amenities: IAmenityItem[];
-  bookings: IAmenityBooking[];
-  savedCards: ISavedPaymentCard[];
-}
+const SUB_TAB_BREADCRUMBS: Record<TAmenitySubTab, string | undefined> = {
+  all: undefined,
+  bookings: "My Bookings",
+  calendar: "Calendar",
+};
 
-const AmenitiesTab = ({
-  amenities,
-  bookings,
-  savedCards,
-}: AmenitiesTabProps) => {
+const AmenitiesTab = () => {
+  const communityId = useCommunityId();
   const [subTab, setSubTab] = useState<TAmenitySubTab>("all");
   const [screen, setScreen] = useState<AmenitySubScreen>("list");
-  // Local copy so a "Pay Later" reservation shows up in My Bookings until the
-  // bookings API is wired in.
-  const [bookingList, setBookingList] = useState<IAmenityBooking[]>(bookings);
-  const [selectedAmenity, setSelectedAmenity] = useState<IAmenityItem>(
-    amenities[0]
-  );
-  const [selectedBooking, setSelectedBooking] = useState<IAmenityBooking>(
-    bookings.find((item) => item.accessCode) ?? bookings[0]
-  );
-  const [scheduleDate, setScheduleDate] = useState<Date>(new Date(2026, 9, 28));
-  const [scheduleSlotId, setScheduleSlotId] = useState<string | undefined>();
-  const [scheduleGuests, setScheduleGuests] = useState<number>(50);
+  const [selectedAmenity, setSelectedAmenity] = useState<IAmenity>();
+  const [scheduleInitial, setScheduleInitial] =
+    useState<Partial<AmenityBookingFormValues>>();
   const [scheduleValues, setScheduleValues] =
     useState<AmenityBookingFormValues>();
-  const [paymentMode, setPaymentMode] = useState<TAmenityPaymentMode>("online");
-  // Set when paying a pending booking online from its detail screen.
-  const [payingBooking, setPayingBooking] = useState<IAmenityBooking>();
+  const [selectedBookingId, setSelectedBookingId] = useState<number>();
+  const [selectedListBooking, setSelectedListBooking] =
+    useState<IAmenityBooking>();
+  const [qrBooking, setQrBooking] = useState<IAmenityBooking>();
+
+  const { data: amenityData, isFetching: isAmenitiesFetching } =
+    useGetAmenitiesQuery(
+      { community_id: communityId ?? 0, ...AMENITY_LIST_ARGS },
+      { skip: !communityId, refetchOnMountOrArgChange: true }
+    );
+  const { data: bookingData, isFetching: isBookingsFetching } =
+    useGetMyAmenityBookingsQuery(MY_BOOKINGS_ARGS, {
+      refetchOnMountOrArgChange: true,
+    });
+
+  const amenities = amenityData?.data?.data ?? [];
+  const bookings = bookingData?.data?.data ?? [];
+  const bookingsTotal = bookingData?.data?.total ?? 0;
 
   useBreadcrumbDetail(
-    screen === "payment" && paymentMode === "office"
-      ? "Payment · Pay Later"
+    screen === "list"
+      ? SUB_TAB_BREADCRUMBS[subTab]
       : SCREEN_BREADCRUMBS[screen]
   );
 
-  const openPayment = (mode: TAmenityPaymentMode, booking?: IAmenityBooking) => {
-    setPaymentMode(mode);
-    setPayingBooking(booking);
-    setScreen("payment");
-  };
-
-  const handleReservePayLater = (payByLabel: string) => {
-    const slot = selectedAmenity.slots.find(
-      (item) => item._id === scheduleValues?.slotId
-    );
-    const pendingBooking: IAmenityBooking = {
-      _id: `booking-${Date.now()}`,
-      accessCode: "",
-      amenityId: selectedAmenity._id,
-      amenityName: selectedAmenity.name,
-      location: selectedAmenity.location,
-      eventTitle: scheduleValues?.eventTitle ?? "",
-      dateLabel: format(scheduleDate, "EEE, d MMM yyyy"),
-      isoDate: format(scheduleDate, "yyyy-MM-dd"),
-      timeLabel: slot?.timeRange ?? "",
-      guestsCount: scheduleGuests,
-      rentalCharge: selectedAmenity.feeAmount,
-      securityBond: selectedAmenity.bondAmount,
-      totalPaid: selectedAmenity.feeAmount + selectedAmenity.bondAmount,
-      status: "Payment Pending",
-      payByLabel,
-    };
-    setBookingList((prev) => [pendingBooking, ...prev]);
-    setSelectedBooking(pendingBooking);
-    setScreen("bookingDetail");
-  };
-
-  const handleSwitchSubTab = (next: TAmenitySubTab) => {
+  const goToList = (next: TAmenitySubTab) => {
     setSubTab(next);
     setScreen("list");
   };
 
-  if (screen === "detail") {
+  const openSchedule = (
+    amenity: IAmenity,
+    initial?: Partial<AmenityBookingFormValues>
+  ) => {
+    setSelectedAmenity(amenity);
+    setScheduleInitial(initial);
+    setScreen("schedule");
+  };
+
+  const openBooking = (booking: IAmenityBooking) => {
+    setSelectedListBooking(booking);
+    setSelectedBookingId(booking.id);
+    setScreen("bookingDetail");
+  };
+
+  if (screen === "detail" && selectedAmenity) {
     return (
       <AmenityDetailView
         amenity={selectedAmenity}
         onBack={() => setScreen("list")}
         onViewCalendar={() => setScreen("availability")}
-        onBookAmenity={() => setScreen("schedule")}
+        onBookAmenity={() => openSchedule(selectedAmenity)}
       />
     );
   }
 
-  if (screen === "availability") {
+  if (screen === "availability" && selectedAmenity) {
     return (
       <AmenityAvailabilityView
         amenity={selectedAmenity}
         onBack={() => setScreen("detail")}
-        onReserveSlot={(dateStr, slot) => {
-          setScheduleDate(new Date(`${dateStr}T00:00:00`));
-          setScheduleSlotId(slot._id);
-          setScreen("schedule");
-        }}
+        onReserveSlot={(isoDay, slot) =>
+          openSchedule(selectedAmenity, {
+            reservationDate: parseIsoDay(isoDay),
+            slotName: slot.slot_name,
+          })
+        }
       />
     );
   }
 
-  if (screen === "schedule") {
+  if (screen === "schedule" && selectedAmenity) {
     return (
       <AmenityBookScheduleView
         amenity={selectedAmenity}
-        initialDate={scheduleDate}
-        initialSlotId={scheduleSlotId}
-        onBack={() => setScreen("detail")}
-        onChangeAmenity={() => setScreen("list")}
+        initialValues={scheduleValues ?? scheduleInitial}
+        onBack={() => {
+          setScheduleValues(undefined);
+          setScreen("detail");
+        }}
+        onChangeAmenity={() => {
+          setScheduleValues(undefined);
+          goToList("all");
+        }}
         onProceedToPayment={(values) => {
-          setScheduleDate(values.reservationDate);
-          setScheduleGuests(Number(values.attendees) || 50);
           setScheduleValues(values);
-          openPayment("online");
+          setScreen("payment");
         }}
       />
     );
   }
 
-  if (screen === "payment") {
-    const paymentAmenity = payingBooking
-      ? amenities.find((item) => item._id === payingBooking.amenityId) ??
-        selectedAmenity
-      : selectedAmenity;
+  if (screen === "payment" && selectedAmenity && scheduleValues) {
     return (
       <AmenityPaymentView
-        key={payingBooking?._id ?? "new-booking"}
-        amenity={paymentAmenity}
-        eventDate={
-          payingBooking
-            ? new Date(`${payingBooking.isoDate}T00:00:00`)
-            : scheduleDate
-        }
-        guestsCount={payingBooking?.guestsCount ?? scheduleGuests}
-        cards={savedCards}
-        initialMode={paymentMode}
-        backLabel={payingBooking ? "Back to Booking Details" : undefined}
-        onBack={() => setScreen(payingBooking ? "bookingDetail" : "schedule")}
-        onModeChange={setPaymentMode}
-        onPaymentSuccess={() => {
-          if (payingBooking) {
-            setBookingList((prev) =>
-              prev.map((item) =>
-                item._id === payingBooking._id
-                  ? { ...item, status: "Upcoming", payByLabel: undefined }
-                  : item
-              )
-            );
+        amenity={selectedAmenity}
+        schedule={scheduleValues}
+        onBack={() => setScreen("schedule")}
+        onBooked={(bookingId) => {
+          setScheduleValues(undefined);
+          if (bookingId) {
+            setSelectedListBooking(undefined);
+            setSelectedBookingId(bookingId);
+            setScreen("bookingDetail");
+          } else {
+            goToList("bookings");
           }
-          setSubTab("bookings");
-          setScreen("list");
         }}
-        onGenerateQr={() => setScreen("qrPass")}
-        onReservePayLater={handleReservePayLater}
       />
     );
   }
 
-  if (screen === "bookingDetail") {
+  if (screen === "bookingDetail" && selectedBookingId) {
     return (
       <AmenityBookingDetailView
-        booking={selectedBooking}
-        onBack={() => {
-          setSubTab("bookings");
-          setScreen("list");
+        bookingId={selectedBookingId}
+        listBooking={selectedListBooking}
+        onBack={() => goToList("bookings")}
+        onShowQrPass={(booking) => {
+          setQrBooking(booking);
+          setScreen("qrPass");
         }}
-        onShowQrPass={() => setScreen("qrPass")}
-        onPayOnline={() => openPayment("online", selectedBooking)}
-        onCancelled={() => {
-          setSubTab("bookings");
-          setScreen("list");
-        }}
+        onCancelled={() => goToList("bookings")}
       />
     );
   }
 
-  if (screen === "qrPass") {
+  if (screen === "qrPass" && qrBooking) {
     return (
       <AmenityQrPassView
-        booking={selectedBooking}
+        booking={qrBooking}
         onBack={() => setScreen("bookingDetail")}
         onDone={() => setScreen("bookingDetail")}
       />
@@ -225,35 +197,37 @@ const AmenitiesTab = ({
 
   const subTabs: Array<{ label: string; value: TAmenitySubTab }> = [
     { label: "All Amenities", value: "all" },
-    { label: `My Bookings (${bookingList.length})`, value: "bookings" },
+    { label: `My Bookings (${bookingsTotal})`, value: "bookings" },
     { label: "Calendar View", value: "calendar" },
   ];
+  const isListLoading =
+    subTab === "bookings"
+      ? isBookingsFetching && !bookingData
+      : (isAmenitiesFetching || !communityId) && !amenityData;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-black">
-            Amenities
-          </h2>
-          <p className="text-xs text-black mt-0.5">
+          <h2 className="text-xl font-semibold text-slate-900">Amenities</h2>
+          <p className="mt-0.5 text-sm text-slate-600">
             You can browse, book, or track your amenity bookings.
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 self-start sm:self-auto rounded-lg bg-slate-100/90 p-1">
+        <div className="inline-flex items-center gap-1 self-start sm:self-auto">
           {subTabs.map((item) => {
             const isActive = subTab === item.value;
             return (
               <button
                 key={item.value}
                 type="button"
-                onClick={() => handleSwitchSubTab(item.value)}
+                onClick={() => goToList(item.value)}
                 className={cn(
-                  "px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
+                  "rounded-md px-3 py-1.5 font-medium text-slate-900 transition-colors cursor-pointer whitespace-nowrap",
                   isActive
-                    ? "bg-white text-black shadow-2xs"
-                    : "text-black hover:text-black"
+                    ? "bg-white text-sm shadow-xs"
+                    : "text-xs hover:bg-white/60"
                 )}
               >
                 {item.label}
@@ -263,39 +237,38 @@ const AmenitiesTab = ({
         </div>
       </div>
 
-      {subTab === "all" && (
-        <AmenitiesGridView
-          amenities={amenities}
-          onViewDetails={(amenity) => {
-            setSelectedAmenity(amenity);
-            setScreen("detail");
-          }}
-          onReserveSlot={(amenity) => {
-            setSelectedAmenity(amenity);
-            setScreen("schedule");
-          }}
-        />
-      )}
+      {isListLoading ? (
+        <div className="py-20 flex justify-center">
+          <SpinLoader />
+        </div>
+      ) : (
+        <>
+          {subTab === "all" && (
+            <AmenitiesGridView
+              amenities={amenities}
+              onViewDetails={(amenity) => {
+                setSelectedAmenity(amenity);
+                setScreen("detail");
+              }}
+              onReserveSlot={(amenity) => openSchedule(amenity)}
+            />
+          )}
 
-      {subTab === "bookings" && (
-        <MyBookingsView
-          bookings={bookingList}
-          onViewDetails={(booking) => {
-            setSelectedBooking(booking);
-            setScreen("bookingDetail");
-          }}
-          onBookNewAmenity={() => handleSwitchSubTab("all")}
-        />
-      )}
+          {subTab === "bookings" && (
+            <MyBookingsView
+              bookings={bookings}
+              onViewDetails={openBooking}
+              onBookNewAmenity={() => goToList("all")}
+            />
+          )}
 
-      {subTab === "calendar" && (
-        <AmenityCalendarView
-          bookings={bookingList}
-          onViewDetails={(booking) => {
-            setSelectedBooking(booking);
-            setScreen("bookingDetail");
-          }}
-        />
+          {subTab === "calendar" && (
+            <AmenityCalendarView
+              amenities={amenities}
+              onViewDetails={openBooking}
+            />
+          )}
+        </>
       )}
     </div>
   );

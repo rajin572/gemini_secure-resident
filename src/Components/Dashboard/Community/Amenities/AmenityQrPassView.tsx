@@ -1,5 +1,9 @@
-import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import CommunityBackButton from "../shared/CommunityBackButton";
 import { IAmenityBooking } from "@/types";
+import { formatBookingDate } from "./amenityUtils";
 
 interface AmenityQrPassViewProps {
   booking: IAmenityBooking;
@@ -12,76 +16,80 @@ const AmenityQrPassView = ({
   onBack,
   onDone,
 }: AmenityQrPassViewProps) => {
+  const passes = booking.passes ?? [];
+  const [index, setIndex] = useState(0);
+  const pass = passes[index];
+
+  const navButton =
+    "inline-flex size-8 items-center justify-center rounded-md border border-slate-200 text-slate-900 transition-colors hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer";
+
   return (
-    <div className="space-y-4">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-black hover:text-[#0d5ef4] transition-colors cursor-pointer"
-      >
-        <ArrowLeft className="size-3.5" />
-        <span>Back to Booking Details</span>
-      </button>
+    <div className="space-y-6">
+      <CommunityBackButton label="Back to Booking Details" onClick={onBack} />
 
-      <div className="max-w-md rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-2xs text-center space-y-5">
-        <div>
-          <h2 className="text-base sm:text-lg font-bold text-black">
-            Amenity Access QR Pass
-          </h2>
-          <p className="text-xs text-black mt-1">
-            {booking.amenityName} · {booking.dateLabel}
-          </p>
-        </div>
-
-        <div className="mx-auto inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <svg
-            viewBox="0 0 120 120"
-            className="size-36 text-black"
-            role="img"
-            aria-label={`QR Code for ${booking.accessCode}`}
-          >
-            <rect width="120" height="120" fill="white" />
-            {/* Top-left finder */}
-            <rect x="8" y="8" width="32" height="32" fill="currentColor" />
-            <rect x="13" y="13" width="22" height="22" fill="white" />
-            <rect x="18" y="18" width="12" height="12" fill="currentColor" />
-            {/* Top-right finder */}
-            <rect x="80" y="8" width="32" height="32" fill="currentColor" />
-            <rect x="85" y="13" width="22" height="22" fill="white" />
-            <rect x="90" y="18" width="12" height="12" fill="currentColor" />
-            {/* Bottom-left finder */}
-            <rect x="8" y="80" width="32" height="32" fill="currentColor" />
-            <rect x="13" y="85" width="22" height="22" fill="white" />
-            <rect x="18" y="90" width="12" height="12" fill="currentColor" />
-            {/* Data matrix blocks */}
-            <rect x="48" y="10" width="8" height="8" fill="currentColor" />
-            <rect x="64" y="10" width="8" height="8" fill="currentColor" />
-            <rect x="48" y="26" width="16" height="8" fill="currentColor" />
-            <rect x="56" y="42" width="16" height="8" fill="currentColor" />
-            <rect x="10" y="48" width="14" height="8" fill="currentColor" />
-            <rect x="32" y="48" width="14" height="14" fill="currentColor" />
-            <rect x="52" y="56" width="18" height="10" fill="currentColor" />
-            <rect x="78" y="48" width="12" height="12" fill="currentColor" />
-            <rect x="98" y="52" width="14" height="14" fill="currentColor" />
-            <rect x="12" y="64" width="14" height="8" fill="currentColor" />
-            <rect x="48" y="74" width="12" height="12" fill="currentColor" />
-            <rect x="70" y="72" width="16" height="8" fill="currentColor" />
-            <rect x="94" y="74" width="16" height="10" fill="currentColor" />
-            <rect x="48" y="94" width="10" height="16" fill="currentColor" />
-            <rect x="66" y="92" width="14" height="12" fill="currentColor" />
-            <rect x="88" y="92" width="12" height="18" fill="currentColor" />
-            <rect x="104" y="98" width="8" height="12" fill="currentColor" />
-          </svg>
-        </div>
-
-        <p className="text-sm font-mono font-bold tracking-wider text-black">
-          {booking.accessCode}
+      <div className="max-w-[520px] rounded-2xl border border-slate-200 bg-white px-6 pt-7 pb-6 text-center shadow-2xs">
+        <h2 className="text-lg font-semibold text-slate-900">
+          Amenity Access QR Pass
+        </h2>
+        <p className="mt-3 text-sm text-slate-900">
+          {booking.amenity?.amenity_name} ·{" "}
+          {formatBookingDate(booking.booking_date)}
         </p>
+
+        {pass ? (
+          <>
+            <div className="mt-3 inline-flex rounded-xl border border-slate-200 bg-white p-2.5">
+              <QRCodeSVG
+                value={pass.pass_code}
+                size={160}
+                level="M"
+                fgColor="#000000"
+                bgColor="#ffffff"
+                title={`Access QR pass ${pass.pass_code}`}
+              />
+            </div>
+
+            <p className="mt-5 text-lg font-semibold text-slate-900">
+              {pass.pass_code}
+            </p>
+
+            {passes.length > 1 && (
+              <div className="mt-2 flex items-center justify-center gap-3 text-sm text-slate-900">
+                <button
+                  type="button"
+                  aria-label="Previous guest pass"
+                  disabled={index === 0}
+                  onClick={() => setIndex((prev) => prev - 1)}
+                  className={navButton}
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+                <span>
+                  Guest {pass.guest_number} of {passes.length}
+                  {pass.is_used && " · Used"}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next guest pass"
+                  disabled={index === passes.length - 1}
+                  onClick={() => setIndex((prev) => prev + 1)}
+                  className={navButton}
+                >
+                  <ChevronRight className="size-4" />
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="mt-6 text-sm text-slate-500">
+            No passes issued for this booking yet.
+          </p>
+        )}
 
         <button
           type="button"
           onClick={onDone}
-          className="h-10 w-full rounded-lg bg-[#081326] hover:bg-[#10203d] text-xs font-semibold text-white transition-colors cursor-pointer"
+          className="mt-4 h-9 w-full rounded-lg bg-[#0f172a] text-sm font-medium text-white transition-colors hover:bg-[#1e293b] cursor-pointer"
         >
           Done
         </button>

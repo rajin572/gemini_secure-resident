@@ -1,120 +1,150 @@
 import { useState } from "react";
-import { ArrowLeft } from "lucide-react";
-import { IAmenityItem, IAmenitySlot } from "@/types";
+import CommunityBackButton from "../shared/CommunityBackButton";
+import SpinLoader from "@/Components/ui/CustomUi/SpinLoader";
+import { IAmenity, IAmenitySlot } from "@/types";
 import { cn } from "@/lib/utils";
+import { useGetAmenityDetailsQuery } from "@/redux/features/amenity/amenityApi";
+import {
+  formatIsoDay,
+  getBookableMonths,
+  isOutsideBookingWindow,
+  toIsoDay,
+} from "./amenityCalendarUtils";
+import {
+  formatJmd,
+  getAmenityPricing,
+  parseIsoDay,
+} from "./amenityUtils";
+import useAmenityDayAvailability from "./useAmenityDayAvailability";
 
 interface AmenityAvailabilityViewProps {
-  amenity: IAmenityItem;
+  amenity: IAmenity;
   onBack: () => void;
-  onReserveSlot: (dateStr: string, slot: IAmenitySlot) => void;
+  onReserveSlot: (isoDay: string, slot: IAmenitySlot) => void;
 }
 
-const WEEK_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const OCTOBER_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
-const LEADING_EMPTY_CELLS = 4; // Oct 1, 2026 is Thursday
+const LEGEND = [
+  { label: "Available", dot: "bg-green-500", text: "text-green-700" },
+  { label: "Partially Booked", dot: "bg-amber-500", text: "text-amber-700" },
+  { label: "Booked", dot: "bg-red-500", text: "text-red-600" },
+  { label: "Blocked", dot: "bg-slate-400", text: "text-slate-600" },
+];
 
 const AmenityAvailabilityView = ({
   amenity,
   onBack,
   onReserveSlot,
 }: AmenityAvailabilityViewProps) => {
-  const [selectedMonth, setSelectedMonth] = useState<"Aug" | "Oct">("Oct");
-  const [selectedDay, setSelectedDay] = useState<number>(18);
-  const bookedDays = new Set([24]);
+  const months = getBookableMonths(amenity.advance_booking_limit);
+  const [monthKey, setMonthKey] = useState(months[0].key);
+  const [selectedDate, setSelectedDate] = useState(formatIsoDay(new Date()));
+  const month = months.find((item) => item.key === monthKey) ?? months[0];
 
-  const formattedDate = `2026-${selectedMonth === "Oct" ? "10" : "08"}-${String(
-    selectedDay
-  ).padStart(2, "0")}`;
+  const { days, isUnavailable } = useAmenityDayAvailability(
+    amenity.id,
+    month.key
+  );
+  const { data: detailData, isFetching: isSlotsFetching } =
+    useGetAmenityDetailsQuery(
+      { id: amenity.id, date: selectedDate },
+      { refetchOnMountOrArgChange: true }
+    );
+
+  const slots = detailData?.data?.available_booking_slots ?? [];
+  const pricing = getAmenityPricing(amenity);
+  const isSelectedDateClosed =
+    isOutsideBookingWindow(
+      parseIsoDay(selectedDate),
+      amenity.advance_booking_limit
+    ) || isUnavailable(selectedDate);
 
   return (
-    <div className="space-y-4">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-black hover:text-[#0d5ef4] transition-colors cursor-pointer"
-      >
-        <ArrowLeft className="size-3.5" />
-        <span>Back to Amenity Details</span>
-      </button>
+    <div className="space-y-6">
+      <CommunityBackButton label="Back to Amenity Details" onClick={onBack} />
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-2xs">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-black">
+            <h2 className="text-xl font-semibold text-slate-900">
               Amenity Availability Calendar
             </h2>
-            <p className="text-xs text-black mt-0.5">
-              Select a date and time to check availability · {amenity.name}
+            <p className="mt-0.5 text-sm text-slate-900">
+              Select a date and time to check availability ·{" "}
+              {amenity.amenity_name}
             </p>
           </div>
 
-          <div className="flex items-center gap-4 text-xs font-medium">
-            <span className="inline-flex items-center gap-1.5 text-[#00a86b]">
-              <span className="size-2 rounded-full bg-[#00a86b]" />
-              Available
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-[#eb2222]">
-              <span className="size-2 rounded-full bg-[#eb2222]" />
-              Booked
-            </span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs font-medium">
+            {LEGEND.map((item) => (
+              <span
+                key={item.label}
+                className={cn("inline-flex items-center gap-1.5", item.text)}
+              >
+                <span className={cn("size-2 rounded-full", item.dot)} />
+                {item.label}
+              </span>
+            ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <div className="space-y-4">
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-bold text-black">
-                {selectedMonth === "Oct" ? "October 2026" : "August 2026"}
+              <p className="text-sm font-semibold text-slate-900">
+                {month.longLabel}
               </p>
-
-              <div className="inline-flex items-center gap-1.5">
-                {(["Aug", "Oct"] as const).map((month) => (
+              <div className="inline-flex flex-wrap items-center gap-1">
+                {months.map((item) => (
                   <button
-                    key={month}
+                    key={item.key}
                     type="button"
-                    onClick={() => setSelectedMonth(month)}
+                    onClick={() => setMonthKey(item.key)}
                     className={cn(
-                      "px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer",
-                      selectedMonth === month
-                        ? "bg-[#0b172a] text-white"
-                        : "bg-slate-100 text-black hover:bg-slate-200"
+                      "rounded-md px-2 py-1 text-xs font-medium transition-colors cursor-pointer",
+                      item.key === monthKey
+                        ? "bg-[#0f172a] text-white"
+                        : "bg-slate-100 text-slate-900 hover:bg-slate-200"
                     )}
                   >
-                    {month}
+                    {item.shortLabel}
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="grid grid-cols-7 gap-2 text-center">
-              {WEEK_DAYS.map((day) => (
-                <div
-                  key={day}
-                  className="text-[11px] font-medium text-black py-1"
-                >
-                  {day}
-                </div>
-              ))}
-
-              {Array.from({ length: LEADING_EMPTY_CELLS }).map((_, idx) => (
+            <div className="mt-4 grid grid-cols-7 gap-1.5 text-center">
+              {Array.from({ length: month.leadingBlanks }).map((_, idx) => (
                 <div key={`empty-${idx}`} />
               ))}
-
-              {OCTOBER_DAYS.map((day) => {
-                const isSelected = selectedDay === day;
-                const isBooked = bookedDays.has(day);
+              {month.days.map((day) => {
+                const isoDay = toIsoDay(month.key, day);
+                const info = days.get(isoDay);
+                const isOutside = isOutsideBookingWindow(
+                  parseIsoDay(isoDay),
+                  amenity.advance_booking_limit
+                );
+                const isSelected = selectedDate === isoDay;
+                const isDisabled = isOutside || isUnavailable(isoDay);
                 return (
                   <button
-                    key={day}
+                    key={isoDay}
                     type="button"
-                    onClick={() => setSelectedDay(day)}
+                    disabled={isDisabled}
+                    title={info?.reason}
+                    onClick={() => setSelectedDate(isoDay)}
                     className={cn(
-                      "h-9 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
+                      "h-9 rounded-md border text-xs font-medium transition-colors",
                       isSelected
-                        ? "bg-[#0d5ef4] text-white shadow-xs"
-                        : isBooked
-                        ? "bg-red-50 text-[#eb2222] border border-red-100"
-                        : "bg-emerald-50/50 text-black hover:bg-emerald-100/60"
+                        ? "border-[#155dfc] bg-[#155dfc] text-white"
+                        : isOutside
+                        ? "border-transparent bg-white text-slate-300 cursor-not-allowed"
+                        : info?.state === "blocked"
+                        ? "border-slate-200 bg-slate-100 text-slate-400 line-through cursor-not-allowed"
+                        : info?.state === "booked"
+                        ? "border-red-200 bg-red-50 text-red-600 cursor-not-allowed"
+                        : info?.state === "partial"
+                        ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 cursor-pointer"
+                        : "border-transparent bg-green-50/70 text-slate-900 hover:bg-green-100/70 cursor-pointer"
                     )}
                   >
                     {day}
@@ -124,50 +154,62 @@ const AmenityAvailabilityView = ({
             </div>
           </div>
 
-          <div className="space-y-3.5">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <p className="font-bold text-black">
-                Slots for <span className="font-mono">{formattedDate}</span>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-slate-900">
+                Slots for <span className="font-mono">{selectedDate}</span>
               </p>
-              <span className="font-mono font-semibold text-black">
-                Fee: {amenity.feeLabel}
+              <span className="font-mono text-xs font-semibold text-slate-900">
+                Fee: {pricing.rental > 0 ? formatJmd(pricing.rental) : "Free"}
               </span>
             </div>
 
-            <div className="space-y-3">
-              {amenity.slots.map((slot) => {
-                const isAvailable = slot.status === "Available";
-                return (
-                  <div
-                    key={slot._id}
-                    className="rounded-xl border border-slate-200/80 px-4 py-3.5 flex items-center justify-between gap-3"
-                  >
-                    <div>
-                      <p className="text-xs sm:text-sm font-bold text-black">
-                        {slot.label}
-                      </p>
-                      <p className="text-[11px] text-black mt-0.5">
-                        {slot.durationLabel} · {slot.timeRange}
-                      </p>
-                    </div>
+            {isSlotsFetching ? (
+              <div className="py-10 flex justify-center">
+                <SpinLoader label="" />
+              </div>
+            ) : slots.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-500">
+                No slots available for this date.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {slots.map((slot) => {
+                  const canReserve =
+                    slot.is_available !== false && !isSelectedDateClosed;
+                  return (
+                    <div
+                      key={slot.slot_name}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">
+                          {slot.slot_name}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-900">
+                          {amenity.booking_duration} Hours Duration ·{" "}
+                          {slot.label}
+                        </p>
+                      </div>
 
-                    {isAvailable ? (
-                      <button
-                        type="button"
-                        onClick={() => onReserveSlot(formattedDate, slot)}
-                        className="h-8 rounded-lg bg-[#0d5ef4] hover:bg-[#0b52d6] px-4 text-xs font-semibold text-white transition-colors cursor-pointer shrink-0"
-                      >
-                        Reserve Slot
-                      </button>
-                    ) : (
-                      <span className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-4 inline-flex items-center text-xs font-semibold text-black shrink-0">
-                        Reserved
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                      {canReserve ? (
+                        <button
+                          type="button"
+                          onClick={() => onReserveSlot(selectedDate, slot)}
+                          className="h-8 shrink-0 rounded-md bg-[#155dfc] px-3.5 text-xs font-medium text-white transition-colors hover:bg-[#0b4fd8] cursor-pointer"
+                        >
+                          Reserve Slot
+                        </button>
+                      ) : (
+                        <span className="inline-flex h-7 shrink-0 items-center rounded-md bg-slate-100 px-3 text-xs font-medium text-slate-900">
+                          {slot.is_available === false ? "Booked" : "Unavailable"}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>

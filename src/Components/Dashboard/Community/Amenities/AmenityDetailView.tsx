@@ -1,172 +1,206 @@
-import { ArrowLeft, CheckCircle2, MapPin } from "lucide-react";
-import Tag from "@/Components/ui/CustomUi/ReuseTag";
-import { IAmenityItem } from "@/types";
+import { CircleCheck, MapPin } from "lucide-react";
+import CommunityBackButton from "../shared/CommunityBackButton";
+import SpinLoader from "@/Components/ui/CustomUi/SpinLoader";
+import { IAmenity } from "@/types";
 import { cn } from "@/lib/utils";
+import { useGetAmenityDetailsQuery } from "@/redux/features/amenity/amenityApi";
+import AmenityImage from "./AmenityImage";
+import { formatIsoDay } from "./amenityCalendarUtils";
+import { formatJmd, getAmenityPricing } from "./amenityUtils";
 
 interface AmenityDetailViewProps {
-  amenity: IAmenityItem;
+  amenity: IAmenity;
   onBack: () => void;
   onViewCalendar: () => void;
   onBookAmenity: () => void;
 }
 
+const SectionLabel = ({ children }: { children: string }) => (
+  <p className="text-[13px] font-semibold uppercase text-slate-900">
+    {children}
+  </p>
+);
+
 const AmenityDetailView = ({
-  amenity,
+  amenity: listAmenity,
   onBack,
   onViewCalendar,
   onBookAmenity,
 }: AmenityDetailViewProps) => {
+  const { data, isFetching } = useGetAmenityDetailsQuery(
+    { id: listAmenity.id, date: formatIsoDay(new Date()) },
+    { refetchOnMountOrArgChange: true }
+  );
+  const amenity = data?.data ?? listAmenity;
+  const slots = amenity.available_booking_slots ?? [];
+  const providedOnSite = amenity.included_items_and_gear ?? [];
+  const rules = amenity.rules_and_bylaws ?? [];
+  const pricing = getAmenityPricing(amenity);
+  const subtext = [
+    amenity.operating_days,
+    `Standard ${amenity.booking_duration}-hour slots`,
+    `Bookings open up to ${amenity.advance_booking_limit} days in advance`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <div className="space-y-4">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-black hover:text-[#0d5ef4] transition-colors cursor-pointer"
-      >
-        <ArrowLeft className="size-3.5" />
-        <span>Back to Amenities</span>
-      </button>
+    <div className="space-y-6">
+      <CommunityBackButton label="Back to Amenities" onClick={onBack} />
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs overflow-hidden">
-        <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-[260px_1fr] gap-5 items-start border-b border-slate-100">
-          <div className="relative h-40 w-full overflow-hidden rounded-xl bg-slate-100">
-            <img
-              src={amenity.image}
-              alt={amenity.name}
-              className="h-full w-full object-cover"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
-            <span className="absolute bottom-2.5 left-3 text-xs font-semibold text-white">
-              {amenity.imageLabel}
-            </span>
-          </div>
+      <div className="max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+        <div className="grid grid-cols-1 items-start gap-6 border-b border-slate-200 p-6 sm:p-8 md:grid-cols-[332px_1fr]">
+          <AmenityImage amenity={amenity} className="h-44" />
 
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <Tag theme="success" className="rounded-md px-2.5 py-0.5 text-[11px]">
-                Available
-              </Tag>
-              <span className="text-xs font-medium text-black">
-                Max Capacity: {amenity.capacity} Guests
-              </span>
-            </div>
+          <div>
+            <p className="text-xs text-slate-900">
+              Max Capacity: {amenity.capacity} Guests
+            </p>
 
-            <h2 className="text-lg sm:text-xl font-bold text-black">
-              {amenity.name}
+            <h2 className="mt-3 text-2xl sm:text-[26px] font-semibold leading-tight text-slate-900">
+              {amenity.amenity_name}
             </h2>
 
-            <p className="inline-flex items-center gap-1.5 text-xs text-black">
-              <MapPin className="size-3.5 text-black" />
-              <span>{amenity.location}</span>
-            </p>
+            {amenity.location && (
+              <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-slate-900">
+                <MapPin className="size-3.5" />
+                <span>{amenity.location}</span>
+              </p>
+            )}
 
-            <p className="text-xs sm:text-sm leading-relaxed text-black pt-1">
-              {amenity.description}
-            </p>
+            {amenity.description && (
+              <p className="mt-2.5 text-sm leading-6 text-slate-900">
+                {amenity.description}
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 border-b border-slate-100">
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-black">
-                OPERATING HOURS
-              </p>
-              <p className="text-base font-bold text-black">
-                {amenity.operatingHours}
-              </p>
-              <p className="text-xs text-black max-w-xs leading-relaxed">
-                {amenity.operatingSubtext}
-              </p>
-            </div>
+        <div className="grid grid-cols-1 gap-8 p-6 sm:p-8 lg:grid-cols-2">
+          <div>
+            <SectionLabel>Operating Hours</SectionLabel>
+            <p className="mt-2 text-base font-semibold text-slate-900">
+              {amenity.operating_hours ?? ""}
+            </p>
+            <p className="mt-1 max-w-[370px] text-xs leading-4 text-slate-900">
+              {subtext}
+            </p>
 
-            <div className="space-y-2.5 pt-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-black">
-                AVAILABLE BOOKING SLOTS (4 HRS EACH)
-              </p>
-              <div className="space-y-2">
-                {amenity.slots.map((slot) => (
-                  <div
-                    key={slot._id}
-                    className="rounded-xl border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
-                  >
-                    <span className="font-medium text-black">
-                      {slot.label} ({slot.timeRange})
-                    </span>
-                    <span
-                      className={cn(
-                        "font-semibold",
-                        slot.status === "Available"
-                          ? "text-[#00a86b]"
-                          : "text-[#eb2222]"
-                      )}
+            <div className="mt-6">
+              <SectionLabel>
+                {`Available Booking Slots (${amenity.booking_duration} Hrs Each)`}
+              </SectionLabel>
+              {isFetching && !data ? (
+                <div className="py-6 flex justify-center">
+                  <SpinLoader label="" />
+                </div>
+              ) : slots.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-500">
+                  No booking slots configured.
+                </p>
+              ) : (
+                <div className="mt-2 space-y-2">
+                  {slots.map((slot) => {
+                    const isBooked = slot.is_available === false;
+                    return (
+                      <div
+                        key={slot.slot_name}
+                        className="flex min-h-[38px] items-center justify-between gap-3 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium"
+                      >
+                        <span className="text-slate-900">{slot.label}</span>
+                        {slot.is_available !== undefined && (
+                          <span
+                            className={cn(
+                              isBooked ? "text-red-600" : "text-green-700"
+                            )}
+                          >
+                            {isBooked ? "Booked" : "Available"}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div>
+            {providedOnSite.length > 0 && (
+              <div className="mb-6">
+                <SectionLabel>Provided On Site</SectionLabel>
+                <ul className="mt-2 space-y-1.5">
+                  {providedOnSite.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-center gap-2 text-xs text-slate-900"
                     >
-                      {slot.status}
-                    </span>
-                  </div>
-                ))}
+                      <CircleCheck className="size-3.5 shrink-0 text-green-600" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
-          </div>
+            )}
 
-          <div className="space-y-5">
-            <div className="space-y-2.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-black">
-                PROVIDED ON SITE
-              </p>
-              <ul className="space-y-2">
-                {amenity.providedOnSite.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-center gap-2 text-xs text-black"
-                  >
-                    <CheckCircle2 className="size-3.5 text-[#00a86b] shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-black">
-                BOOKING RULES &amp; BYLAWS
-              </p>
-              <ul className="space-y-1.5 list-disc pl-4 text-xs text-black leading-relaxed">
-                {amenity.rulesAndBylaws.map((rule) => (
-                  <li key={rule}>{rule}</li>
-                ))}
-              </ul>
-            </div>
+            {rules.length > 0 && (
+              <div>
+                <SectionLabel>Booking Rules &amp; Bylaws</SectionLabel>
+                <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-4 text-slate-900">
+                  {rules.map((rule) => (
+                    <li key={rule}>{rule}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-black">
+        <div className="border-t border-slate-200 bg-slate-50 px-6 py-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-xs text-slate-900">
             <p>
-              <span className="font-semibold text-black">
-                Cancellation &amp; Bond Policy (100% Refundable):
+              <span className="font-medium">
+                {pricing.showBond
+                  ? "Cancellation & Bond Policy:"
+                  : "Cancellation Policy:"}
               </span>{" "}
-              48 hours advance notice required. Rental:
+              <span className="font-semibold">
+                {amenity.cancellation_rules ?? ""}
+              </span>
             </p>
-            <p className="font-mono font-semibold text-black">
-              {amenity.feeAmount > 0
-                ? `JMD $${amenity.feeAmount.toLocaleString()} · Refundable Bond: JMD $${amenity.bondAmount.toLocaleString()}`
-                : "Free for Residents"}
-            </p>
+            {pricing.total > 0 ? (
+              <p>
+                Rental:{" "}
+                <span className="font-mono font-semibold">
+                  {formatJmd(pricing.rental)}
+                </span>
+                {pricing.showBond && (
+                  <>
+                    {" "}
+                    · Refundable Bond:{" "}
+                    <span className="font-mono font-semibold">
+                      {formatJmd(pricing.bond)}
+                    </span>
+                  </>
+                )}
+              </p>
+            ) : (
+              <p className="font-mono font-semibold">Free for Residents</p>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={onViewCalendar}
-              className="h-10 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-5 text-xs font-semibold text-black transition-colors cursor-pointer"
+              className="h-8 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 cursor-pointer"
             >
               View Calendar
             </button>
             <button
               type="button"
               onClick={onBookAmenity}
-              className="h-10 rounded-lg bg-[#0d5ef4] hover:bg-[#0b52d6] px-5 text-xs font-semibold text-white transition-colors cursor-pointer"
+              className="h-8 rounded-lg bg-[#155dfc] px-4 text-sm font-medium text-white transition-colors hover:bg-[#0b4fd8] cursor-pointer"
             >
               Book Amenity
             </button>

@@ -519,6 +519,8 @@ export const FormDatePicker: FormControlFunc<{
   showText?: boolean;
   showIcon?: boolean;
   iconPosition?: "left" | "right";
+  disabledDate?: (date: Date) => boolean;
+  onMonthChange?: (month: Date) => void;
 }> = ({
   placeholder = "Pick a date",
   disablePast = false,
@@ -530,6 +532,8 @@ export const FormDatePicker: FormControlFunc<{
   showText = true,
   showIcon = true,
   iconPosition = "left",
+  disabledDate,
+  onMonthChange,
   ...props
 }) => {
     const today = new Date();
@@ -548,7 +552,7 @@ export const FormDatePicker: FormControlFunc<{
       d.setHours(0, 0, 0, 0);
       if (disablePast && d < today) return true;
       if (disableFuture && d > today) return true;
-      return false;
+      return disabledDate?.(date) ?? false;
     };
 
     return (
@@ -586,7 +590,13 @@ export const FormDatePicker: FormControlFunc<{
                 startMonth={startMonth ?? defaultStart}
                 endMonth={endMonth ?? defaultEnd}
                 components={{ Dropdown: CalendarDropdown }}
-                disabled={disablePast || disableFuture ? disabledDates : undefined}
+                disabled={
+                  disablePast || disableFuture || disabledDate
+                    ? disabledDates
+                    : undefined
+                }
+                defaultMonth={value as Date | undefined}
+                onMonthChange={onMonthChange}
               />
             </PopoverContent>
           </Popover>

@@ -15,6 +15,7 @@ export * from "./verification.type";
 export * from "./residentVisitor.type";
 export * from "./dues.type";
 export * from "./community.type";
+export * from "./amenity.type";
 export * from "./maintenance.type";
 export * from "./profile.type";
 export * from "./home.type";

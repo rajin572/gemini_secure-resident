@@ -12,11 +12,7 @@ import VotingTab, {
 import IncidentsTab from "@/Components/Dashboard/Community/Incidents/IncidentsTab";
 import MeetingsTab from "@/Components/Dashboard/Community/Meetings/MeetingsTab";
 import BylawsTab from "@/Components/Dashboard/Community/Bylaws/BylawsTab";
-import {
-  DUMMY_AMENITIES,
-  DUMMY_AMENITY_BOOKINGS,
-  DUMMY_SAVED_CARDS,
-} from "@/Components/Dashboard/Community/communityDummyData";
+import { MY_BOOKINGS_ARGS } from "@/Components/Dashboard/Community/Amenities/amenityUtils";
 import { NOTICE_LIST_LIMIT } from "@/Components/Dashboard/Community/Notices/noticeUtils";
 import {
   ELECTION_LIST_LIMIT,
@@ -33,6 +29,7 @@ import { useGetElectionsQuery } from "@/redux/features/election/electionApi";
 import { useGetIncidentsQuery } from "@/redux/features/incident/incidentApi";
 import { useGetMeetingsQuery } from "@/redux/features/meeting/meetingApi";
 import { useGetDocumentLibraryQuery } from "@/redux/features/documentLibrary/documentLibraryApi";
+import { useGetMyAmenityBookingsQuery } from "@/redux/features/amenity/amenityApi";
 import { ICommunityHubSummary, TCommunityTab } from "@/types";
 
 const VALID_TABS: TCommunityTab[] = [
@@ -88,6 +85,11 @@ const CommunityPage = () => {
     communityOptions
   );
 
+  const { data: amenityBookingData } = useGetMyAmenityBookingsQuery(
+    MY_BOOKINGS_ARGS,
+    listOptions
+  );
+
   const notices = noticeData?.data?.data ?? [];
   const elections = electionData?.data?.data ?? [];
   const incidentCounts = incidentData?.data?.counts;
@@ -114,13 +116,7 @@ const CommunityPage = () => {
   const renderTab = () => {
     switch (activeTab) {
       case "amenities":
-        return (
-          <AmenitiesTab
-            amenities={DUMMY_AMENITIES}
-            bookings={DUMMY_AMENITY_BOOKINGS}
-            savedCards={DUMMY_SAVED_CARDS}
-          />
-        );
+        return <AmenitiesTab />;
       case "notices":
         return <NoticesTab initialNoticeId={deepLink.noticeId} />;
       case "voting":
@@ -172,7 +168,7 @@ const CommunityPage = () => {
       <CommunityTabBar
         activeTab={activeTab}
         onChange={(tab) => openTab(tab)}
-        amenitiesCount={DUMMY_AMENITY_BOOKINGS.length}
+        amenitiesCount={amenityBookingData?.data?.total ?? 0}
         noticesCount={summary.noticesCount}
       />
       {renderTab()}

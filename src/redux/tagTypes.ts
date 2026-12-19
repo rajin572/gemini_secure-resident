@@ -29,6 +29,8 @@ export const tagTypes = {
   incident: "Incident",
   meeting: "Meeting",
   documentLibrary: "DocumentLibrary",
+  amenity: "Amenity",
+  amenityBooking: "AmenityBooking",
 };
 
 export const tagTypesList = [
@@ -62,4 +64,6 @@ export const tagTypesList = [
   tagTypes.incident,
   tagTypes.meeting,
   tagTypes.documentLibrary,
+  tagTypes.amenity,
+  tagTypes.amenityBooking,
 ];

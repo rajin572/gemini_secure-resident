@@ -1,10 +1,12 @@
 import { Users } from "lucide-react";
-import { IAmenityItem } from "@/types";
+import { IAmenity } from "@/types";
+import AmenityImage from "./AmenityImage";
+import { formatJmd, toAmount } from "./amenityUtils";
 
 interface AmenitiesGridViewProps {
-  amenities: IAmenityItem[];
-  onViewDetails: (amenity: IAmenityItem) => void;
-  onReserveSlot: (amenity: IAmenityItem) => void;
+  amenities: IAmenity[];
+  onViewDetails: (amenity: IAmenity) => void;
+  onReserveSlot: (amenity: IAmenity) => void;
 }
 
 const AmenitiesGridView = ({
@@ -12,66 +14,65 @@ const AmenitiesGridView = ({
   onViewDetails,
   onReserveSlot,
 }: AmenitiesGridViewProps) => {
+  if (amenities.length === 0) {
+    return (
+      <div className="py-10 text-center text-sm text-slate-500">
+        No amenities found.
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-      {amenities.map((amenity) => (
-        <article
-          key={amenity._id}
-          className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs flex flex-col justify-between gap-3.5"
-        >
-          <div className="space-y-3">
-            <div className="relative h-40 w-full overflow-hidden rounded-xl bg-slate-100">
-              <img
-                src={amenity.image}
-                alt={amenity.name}
-                className="h-full w-full object-cover"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-              <span className="absolute bottom-2.5 left-3 text-xs font-semibold text-white">
-                {amenity.imageLabel}
-              </span>
-            </div>
+      {amenities.map((amenity) => {
+        const rentalFee = toAmount(amenity.rental_fee);
+        return (
+          <article
+            key={amenity.id}
+            className="flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs"
+          >
+            <AmenityImage amenity={amenity} className="h-36" />
 
-            <div className="px-0.5 space-y-1.5">
-              <h3 className="text-sm sm:text-base font-bold text-black leading-snug">
-                {amenity.name}
+            <div className="flex flex-1 flex-col px-2 pt-5 pb-2">
+              <h3 className="text-lg font-semibold leading-tight text-slate-900">
+                {amenity.amenity_name}
               </h3>
-              <p className="text-xs text-black leading-relaxed line-clamp-2">
-                {amenity.description}
-              </p>
-            </div>
-          </div>
+              {amenity.description && (
+                <p className="mt-1.5 text-xs leading-4 text-slate-900">
+                  {amenity.description}
+                </p>
+              )}
 
-          <div className="space-y-3 px-0.5 pt-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-1.5 text-black font-medium">
-                <Users className="size-3.5 text-black" />
-                Cap: {amenity.capacity}
-              </span>
-              <span className="font-mono font-semibold text-[#0d5ef4]">
-                {amenity.feeLabel}
-              </span>
-            </div>
+              <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 text-slate-900">
+                  <Users className="size-3.5" />
+                  Cap: {amenity.capacity}
+                </span>
+                <span className="font-mono font-semibold text-[#155dfc]">
+                  {rentalFee > 0 ? formatJmd(rentalFee) : "Free"}
+                </span>
+              </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => onViewDetails(amenity)}
-                className="h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-black transition-colors cursor-pointer"
-              >
-                View Details
-              </button>
-              <button
-                type="button"
-                onClick={() => onReserveSlot(amenity)}
-                className="h-9 rounded-lg bg-[#0d5ef4] hover:bg-[#0b52d6] text-xs font-semibold text-white transition-colors cursor-pointer"
-              >
-                Reserve Slot
-              </button>
+              <div className="mt-auto grid grid-cols-2 gap-2.5 pt-6">
+                <button
+                  type="button"
+                  onClick={() => onViewDetails(amenity)}
+                  className="h-8 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-900 transition-colors hover:bg-slate-50 cursor-pointer"
+                >
+                  View Details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onReserveSlot(amenity)}
+                  className="h-8 rounded-lg bg-[#155dfc] text-xs font-medium text-white transition-colors hover:bg-[#0b4fd8] cursor-pointer"
+                >
+                  Reserve Slot
+                </button>
+              </div>
             </div>
-          </div>
-        </article>
-      ))}
+          </article>
+        );
+      })}
     </div>
   );
 };

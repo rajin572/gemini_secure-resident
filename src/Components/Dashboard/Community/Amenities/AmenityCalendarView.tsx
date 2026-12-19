@@ -1,98 +1,150 @@
 import { useState } from "react";
-import { IAmenityBooking } from "@/types";
+import { addMonths } from "date-fns";
+import ReuseFilterSelect from "@/Components/ui/CustomUi/ReuseForm/ReuseFilterSelect";
+import SpinLoader from "@/Components/ui/CustomUi/SpinLoader";
+import { IAmenity, IAmenityBooking } from "@/types";
 import { cn } from "@/lib/utils";
+import {
+  useGetAmenityMyCalendarQuery,
+  useGetMyAmenityBookingsQuery,
+} from "@/redux/features/amenity/amenityApi";
+import {
+  buildCalendarMonth,
+  formatIsoDay,
+  toIsoDay,
+} from "./amenityCalendarUtils";
+import {
+  MY_BOOKINGS_LIMIT,
+  formatTimeRange,
+  getBookingStatus,
+} from "./amenityUtils";
 
 interface AmenityCalendarViewProps {
-  bookings: IAmenityBooking[];
+  amenities: IAmenity[];
   onViewDetails: (booking: IAmenityBooking) => void;
 }
 
 const WEEK_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const OCTOBER_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
-const LEADING_EMPTY_CELLS = 4;
+const MONTHS = [-1, 0, 1, 2].map((offset) =>
+  buildCalendarMonth(addMonths(new Date(), offset))
+);
 
 const AmenityCalendarView = ({
-  bookings,
+  amenities,
   onViewDetails,
 }: AmenityCalendarViewProps) => {
-  const [selectedMonth, setSelectedMonth] = useState<"Aug 2026" | "Oct 2026">(
-    "Oct 2026"
+  const [pickedAmenityId, setAmenityId] = useState<number>();
+  const amenityId = pickedAmenityId ?? amenities[0]?.id ?? 0;
+  const [monthKey, setMonthKey] = useState(MONTHS[1].key);
+  const [selectedDate, setSelectedDate] = useState(formatIsoDay(new Date()));
+  const month = MONTHS.find((item) => item.key === monthKey) ?? MONTHS[1];
+
+  const { data: calendarData, isFetching: isCalendarFetching } =
+    useGetAmenityMyCalendarQuery(
+      { id: amenityId, month: month.key },
+      { skip: !amenityId, refetchOnMountOrArgChange: true }
+    );
+  const { data: dayData, isFetching: isDayFetching } =
+    useGetMyAmenityBookingsQuery(
+      { date: selectedDate, per_page: MY_BOOKINGS_LIMIT },
+      { refetchOnMountOrArgChange: true }
+    );
+
+  const bookedDates = new Set(
+    (calendarData?.data?.data ?? [])
+      .filter((day) => day.has_my_booking)
+      .map((day) => day.date)
   );
-  const [selectedDay, setSelectedDay] = useState<number>(18);
-  const eventDays = new Set([9, 18]);
-
-  const formattedDate = `2026-${
-    selectedMonth === "Oct 2026" ? "10" : "08"
-  }-${String(selectedDay).padStart(2, "0")}`;
-
-  const matchingBookings = bookings.filter((b) => b.isoDate === formattedDate);
-  const displayedBookings =
-    matchingBookings.length > 0 ? matchingBookings : [bookings[0]];
+  const dayBookings = (dayData?.data?.data ?? []).filter(
+    (booking) =>
+      booking.amenity_id === amenityId &&
+      getBookingStatus(booking) !== "Cancelled"
+  );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      <div className="lg:col-span-7 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm sm:text-base font-bold text-black">
-            {selectedMonth === "Oct 2026" ? "October 2026" : "August 2026"}
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)]">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-lg font-semibold text-slate-900">
+            {month.longLabel}
           </h3>
-
-          <div className="inline-flex items-center gap-1.5">
-            {(["Aug 2026", "Oct 2026"] as const).map((month) => (
+          <div className="inline-flex flex-wrap items-center gap-1.5">
+            {MONTHS.map((item) => (
               <button
-                key={month}
+                key={item.key}
                 type="button"
-                onClick={() => setSelectedMonth(month)}
+                onClick={() => setMonthKey(item.key)}
                 className={cn(
-                  "px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer",
-                  selectedMonth === month
-                    ? "bg-[#081326] text-white"
-                    : "bg-slate-100 text-black hover:bg-slate-200"
+                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                  item.key === monthKey
+                    ? "bg-[#0f172a] text-white"
+                    : "bg-slate-100 text-slate-900 hover:bg-slate-200"
                 )}
               >
-                {month}
+                {item.shortLabel} {item.key.slice(0, 4)}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-2 text-center">
+        <ReuseFilterSelect
+          className="mt-4"
+          triggerClassName="h-9 w-full sm:w-72 bg-white border-slate-200 text-slate-900 text-sm"
+          placeholder="Select amenity"
+          value={amenityId ? String(amenityId) : undefined}
+          onChange={(value) => setAmenityId(Number(value))}
+          options={amenities.map((item) => ({
+            value: String(item.id),
+            label: item.amenity_name,
+          }))}
+        />
+
+        <div className="relative mt-4 grid grid-cols-7 gap-x-1.5 gap-y-1.5 text-center">
+          {isCalendarFetching && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/60">
+              <SpinLoader label="" />
+            </div>
+          )}
+
           {WEEK_DAYS.map((day) => (
             <div
               key={day}
-              className="text-[11px] font-medium text-black py-1"
+              className="pb-1.5 text-xs font-medium text-slate-900"
             >
               {day}
             </div>
           ))}
 
-          {Array.from({ length: LEADING_EMPTY_CELLS }).map((_, idx) => (
+          {Array.from({ length: month.leadingBlanks }).map((_, idx) => (
             <div key={`empty-${idx}`} />
           ))}
 
-          {OCTOBER_DAYS.map((day) => {
-            const isSelected = selectedDay === day;
-            const hasEvent = eventDays.has(day);
+          {month.days.map((day) => {
+            const isoDay = toIsoDay(month.key, day);
+            const isSelected = selectedDate === isoDay;
+            const hasBooking = bookedDates.has(isoDay);
             return (
               <button
-                key={day}
+                key={isoDay}
                 type="button"
-                onClick={() => setSelectedDay(day)}
+                onClick={() => setSelectedDate(isoDay)}
                 className={cn(
-                  "h-10 rounded-lg text-xs font-semibold flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer",
+                  "relative flex h-10 items-center justify-center rounded-lg border text-xs transition-colors cursor-pointer",
                   isSelected
-                    ? "bg-[#0d5ef4] text-white shadow-xs"
-                    : hasEvent
-                    ? "bg-blue-50 text-[#0d5ef4] border border-blue-200"
-                    : "text-black hover:bg-slate-100"
+                    ? "border-[#155dfc] bg-[#155dfc] text-white"
+                    : hasBooking
+                    ? "border-blue-200 bg-blue-50 text-[#155dfc]"
+                    : "border-transparent text-slate-900 hover:bg-slate-50"
                 )}
               >
-                <span>{day}</span>
-                {hasEvent && (
+                <span className={cn(hasBooking && "-translate-y-1")}>
+                  {day}
+                </span>
+                {hasBooking && (
                   <span
                     className={cn(
-                      "size-1 rounded-full",
-                      isSelected ? "bg-white" : "bg-[#0d5ef4]"
+                      "absolute bottom-2 size-1 rounded-full",
+                      isSelected ? "bg-white" : "bg-[#155dfc]"
                     )}
                   />
                 )}
@@ -102,35 +154,46 @@ const AmenityCalendarView = ({
         </div>
       </div>
 
-      <div className="lg:col-span-5 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-4">
-        <h3 className="text-sm sm:text-base font-bold text-black">
-          My Bookings on <span className="font-mono">{formattedDate}</span>
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
+        <h3 className="text-lg font-semibold text-slate-900">
+          My Bookings on <span className="font-mono">{selectedDate}</span>
         </h3>
 
-        <div className="space-y-3">
-          {displayedBookings.map((booking) => (
-            <div
-              key={booking._id}
-              className="rounded-xl border border-slate-200/80 p-4 flex items-center justify-between gap-3"
-            >
-              <div className="min-w-0">
-                <p className="text-xs sm:text-[13px] font-bold text-black truncate">
-                  {booking.amenityName}
-                </p>
-                <p className="text-[11px] text-black mt-0.5">
-                  {booking.timeLabel} · {booking.status}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onViewDetails(booking)}
-                className="h-8 rounded-lg bg-[#081326] hover:bg-[#10203d] px-3.5 text-xs font-semibold text-white transition-colors cursor-pointer shrink-0"
+        {isDayFetching ? (
+          <div className="py-10 flex justify-center">
+            <SpinLoader label="" />
+          </div>
+        ) : dayBookings.length === 0 ? (
+          <p className="mt-5 text-sm text-slate-500">
+            No bookings on this date.
+          </p>
+        ) : (
+          <div className="mt-5 space-y-3">
+            {dayBookings.map((booking) => (
+              <div
+                key={booking.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3.5"
               >
-                View Details
-              </button>
-            </div>
-          ))}
-        </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-900">
+                    {booking.amenity?.amenity_name}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-900">
+                    {formatTimeRange(booking.start_time, booking.end_time)} ·{" "}
+                    {getBookingStatus(booking)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onViewDetails(booking)}
+                  className="h-7 shrink-0 rounded-md bg-[#0f172a] px-3 text-xs font-medium text-white transition-colors hover:bg-[#1e293b] cursor-pointer"
+                >
+                  View Details
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
