@@ -44,8 +44,6 @@ export const VEHICLE_COLORS = [
   "Green",
 ];
 
-export const PHASE_OPTIONS = ["Phase 1", "Phase 2", "Phase 3", "Phase 4", "Phase 5"];
-
 export const PANIC_HOLD_OPTIONS: Array<{ value: PanicHoldSeconds; label: string }> =
   PANIC_HOLD_VALUES.map((value) => ({ value, label: `${value}s` }));
 

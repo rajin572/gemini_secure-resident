@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle } from "lucide-react";
@@ -17,6 +18,7 @@ import {
   ReportIncidentFormValues,
 } from "@/schemas/reportIncident";
 import { toast } from "sonner";
+import { useGetMeQuery } from "@/redux/features/auth/authApi";
 // import { useReportIncidentMutation } from "@/redux/features/dashboard/dashboardApi";
 // import tryCatchWrapper from "@/utils/tryCatchWrapper";
 
@@ -29,16 +31,36 @@ const ReportIncidentModal = ({
   open,
   onOpenChange,
 }: ReportIncidentModalProps) => {
+  // Location starts as the resident's own address (Lot, street, phase from
+  // `me`), like the maintenance form; nothing is hardcoded.
+  const { data: meData } = useGetMeQuery();
+  const resident = meData?.data?.resident;
+  const residentAddress = resident
+    ? [
+        resident.lot_number && `Lot ${resident.lot_number}`,
+        resident.street,
+        resident.phase,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "";
+
   const form = useForm<ReportIncidentFormValues>({
     resolver: zodResolver(reportIncidentSchema),
     defaultValues: {
       category: "SECURITY",
       title: "",
-      location: "Lot 125 · Phase 1",
+      location: residentAddress,
       description: "",
       urgent: false,
     },
   });
+
+  // `me` may arrive after the form is created: fill an empty location then.
+  useEffect(() => {
+    if (!residentAddress || form.getValues("location")) return;
+    form.setValue("location", residentAddress);
+  }, [form, open, residentAddress]);
 
   // TODO: wire to useReportIncidentMutation once the endpoint exists.
   // const [reportIncident] = useReportIncidentMutation();
@@ -54,7 +76,7 @@ const ReportIncidentModal = ({
     //   onOpenChange(false);
     // }
     toast.success("Incident report submitted to Security Operations");
-    form.reset();
+    form.reset({ ...form.formState.defaultValues, location: residentAddress });
     onOpenChange(false);
   };
 

@@ -31,7 +31,7 @@ All paths are relative to `VITE_PUBLIC_SERVER_URL` (`.../api`). All bodies are *
 | Hook | Method & URL | Auth | Body | Response used |
 |---|---|---|---|---|
 | `useLoginMutation` | `POST /v1/auth/login` | — | `email`, `password` | `data.access_token`, `data.refresh_token`, `data.expires_in`, `data.user.role.name` |
-| `useGetCommunityListQuery` | `GET /v1/community-list` | — | — | `data[] {id, name}` |
+| `useGetCommunityListQuery` | `GET /v1/community-list` | — | — | `data[] {id, name, phases[], active_gatehouses[]}` (`active_gatehouses` not used yet) |
 | `useResidentRegistrationMutation` | `POST /v1/auth/resident-registration` | — | `community_id`, `first_name`, `last_name`, `email`, `phone`, `resident_type` (`HomeOwner`\|`Tenant`), `phase`, `lot_number`, `street`, `identities[]` (files), `password`, `password_confirmation` | `meta.action` |
 | `useVerifyOtpMutation` | `POST /v1/auth/verify-otp` | — | `email`, `otp`, `action` (`verify_email`\|`reset_password`) | `verify_email` → token pair; `reset_password` → `data.reset_token` |
 | `useGetMeQuery` | `GET /v1/auth/me` | Bearer access | — | user + `resident.is_verified`, `resident.lot_number`, `resident.phase`, `avatar`, names |
@@ -80,7 +80,7 @@ Response envelope: `{ success, status_code, message, data?, meta? }`. Laravel va
 - Removed "Enter Demo Portal (Lot 125)" from the hero footer.
 - Hero logo replaced with the sidebar `BrandLogo`; old `gemini-secure-logo.jpg` deleted.
 - Community Name and Phase are dropdowns sharing `authSelectTriggerClassName` / `authSelectContentClassName` (muted placeholder `#667a99`, dark menu).
-- Phase options = `PHASE_OPTIONS` (Phase 1–5) from `Components/Dashboard/Profile/profileConstants.ts`.
+- Phase options = the selected community's `phases` from community-list (no fixed list; user request, 2026-12-20). Changing the community in step 1 clears the phase. No phases → the dropdown is disabled with "No phases for this community".
 - Proof of identity is now required (backend rejects without `identities`).
 - Removed dummy fallbacks ("Phase 1", "Lot 125", "Orchid Way", OTP `482915`, "example@gmail.com", "Jhon Doe").
 
@@ -101,7 +101,6 @@ Response envelope: `{ success, status_code, message, data?, meta? }`. Laravel va
 ## 7. Open items / needed from you or the backend
 
 - [ ] **Registration OTP resend endpoint** — design shows "Resend" on "Verify your number"; hidden until an endpoint exists.
-- [ ] **Phase list API** — Phase dropdown uses a fixed 1–5 list.
 - [ ] **Change password UI** — hook exists, no screen in the app yet.
 - [ ] **Sign-out on the pending page** — not in the design; add if wanted.
 - [ ] Remaining Auth endpoints not wired: update avatar, delete avatar, update device token, update location, resident profile update, generate/verify QR code, check token.

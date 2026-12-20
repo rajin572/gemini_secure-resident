@@ -56,11 +56,14 @@ const AccountActivation = () => {
       enableGpsTelemetry: true,
     });
 
-  const { data: communityData } = useGetCommunityListQuery();
-  const communityName =
-    communityData?.data?.find(
-      (community) => String(community.id) === personalData.communityId
-    )?.name ?? "";
+  const { data: communityData, isLoading: isCommunityLoading } =
+    useGetCommunityListQuery();
+  const selectedCommunity = communityData?.data?.find(
+    (community) => String(community.id) === personalData.communityId
+  );
+  const communityName = selectedCommunity?.name ?? "";
+  // Phases come from the chosen community (community-list), not a fixed list.
+  const phaseOptions = selectedCommunity?.phases ?? [];
 
   const [residentRegistration, { isLoading }] =
     useResidentRegistrationMutation();
@@ -137,6 +140,10 @@ const AccountActivation = () => {
         <PersonalInfoStep
           defaultValues={personalData}
           onNext={(values) => {
+            // A phase picked for another community is not valid any more.
+            if (values.communityId !== personalData.communityId) {
+              setUnitData((prev) => ({ ...prev, phase: "" }));
+            }
             setPersonalData(values);
             setFlowStep(2);
           }}
@@ -146,6 +153,8 @@ const AccountActivation = () => {
       {flowStep === 2 && (
         <UnitInfoStep
           communityName={communityName}
+          phaseOptions={phaseOptions}
+          isPhaseLoading={isCommunityLoading}
           defaultValues={unitData}
           onBack={() => setFlowStep(1)}
           onChangeCommunity={() => setFlowStep(1)}

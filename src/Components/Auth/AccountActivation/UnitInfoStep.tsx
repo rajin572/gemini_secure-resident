@@ -8,7 +8,6 @@ import {
   authSelectContentClassName,
   authSelectTriggerClassName,
 } from "@/Components/Auth/authStyles";
-import { PHASE_OPTIONS } from "@/Components/Dashboard/Profile/profileConstants";
 import ReuseableForm from "@/Components/ui/CustomUi/ReuseForm/ReuseableForm";
 import { FieldGroup } from "@/Components/ui/field";
 import {
@@ -25,6 +24,9 @@ import {
 
 interface UnitInfoStepProps {
   communityName: string;
+  /** Phases of the selected community, from community-list. */
+  phaseOptions: string[];
+  isPhaseLoading?: boolean;
   defaultValues: ActivationUnitFormValues;
   onBack: () => void;
   onChangeCommunity: () => void;
@@ -33,6 +35,8 @@ interface UnitInfoStepProps {
 
 const UnitInfoStep = ({
   communityName,
+  phaseOptions,
+  isPhaseLoading = false,
   defaultValues,
   onBack,
   onChangeCommunity,
@@ -73,11 +77,18 @@ const UnitInfoStep = ({
               name="phase"
               label="Phase"
               labelClassName={authLabelClassName}
-              placeholder="Select phase"
+              placeholder={
+                isPhaseLoading
+                  ? "Loading phases..."
+                  : phaseOptions.length === 0
+                  ? "No phases for this community"
+                  : "Select phase"
+              }
+              disabled={isPhaseLoading || phaseOptions.length === 0}
               triggerClassName={authSelectTriggerClassName}
               contentClassName={authSelectContentClassName}
             >
-              {PHASE_OPTIONS.map((phase) => (
+              {phaseOptions.map((phase) => (
                 <SelectItem key={phase} value={phase}>
                   {phase}
                 </SelectItem>

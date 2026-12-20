@@ -68,6 +68,9 @@ export interface IAuthUser {
 export interface ICommunityOption {
   id: number;
   name: string;
+  /** The phases of this community; the Phase dropdown shows only these. */
+  phases: string[];
+  active_gatehouses: string[];
 }
 
 export interface IResidentCommunity {

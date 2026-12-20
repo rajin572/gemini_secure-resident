@@ -1,4 +1,5 @@
-import { useForm } from "react-hook-form";
+import { useEffect } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/Components/ui/button";
@@ -30,7 +31,6 @@ import {
 import { toFormData } from "@/utils/authCookies";
 import { tryCatchWrapper } from "@/utils/tryCatchWrapper";
 import PhotoUploadField from "./PhotoUploadField";
-import { PHASE_OPTIONS } from "./profileConstants";
 import { getUploadedImageUrl, withCurrentOption } from "./profileUtils";
 
 interface PersonalInfoFormProps {
@@ -59,6 +59,27 @@ const PersonalInfoForm = ({ user }: PersonalInfoFormProps) => {
   const { data: communityData, isLoading: isCommunityLoading } =
     useGetCommunityListQuery();
   const communities = communityData?.data ?? [];
+
+  // Phases come from the chosen community (community-list). The saved phase
+  // stays selectable while the resident keeps their own community.
+  const communityId = useWatch({ control: form.control, name: "communityId" });
+  const phase = useWatch({ control: form.control, name: "phase" });
+  const isOwnCommunity =
+    !!resident && communityId === String(resident.community_id);
+  const communityPhases =
+    communities.find((community) => String(community.id) === communityId)
+      ?.phases ?? [];
+  const phaseOptions = isOwnCommunity
+    ? withCurrentOption(communityPhases, resident?.phase)
+    : communityPhases;
+
+  // Switching community clears a phase that the new community doesn't have.
+  useEffect(() => {
+    if (isCommunityLoading || !phase) return;
+    if (!phaseOptions.includes(phase)) {
+      form.setValue("phase", "", { shouldValidate: false });
+    }
+  }, [form, isCommunityLoading, phase, phaseOptions]);
   const [updateProfile, { isLoading: isSavingProfile }] =
     useUpdateProfileMutation();
   const [updateAvatar, { isLoading: isSavingAvatar }] = useUpdateAvatarMutation();
@@ -181,13 +202,20 @@ const PersonalInfoForm = ({ user }: PersonalInfoFormProps) => {
               name="phase"
               label="Phase"
               labelClassName={lightLabelClass}
-              placeholder="Select phase"
+              placeholder={
+                isCommunityLoading
+                  ? "Loading phases..."
+                  : phaseOptions.length === 0
+                  ? "No phases for this community"
+                  : "Select phase"
+              }
+              disabled={!isCommunityLoading && phaseOptions.length === 0}
               triggerClassName={lightSelectTriggerClass}
               contentClassName={lightSelectContentClass}
             >
-              {withCurrentOption(PHASE_OPTIONS, resident?.phase).map((phase) => (
-                <SelectItem key={phase} value={phase}>
-                  {phase}
+              {phaseOptions.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {option}
                 </SelectItem>
               ))}
             </FormSelect>

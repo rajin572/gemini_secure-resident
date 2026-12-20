@@ -70,7 +70,8 @@ Lists are Laravel paginators (`current_page`, `data`, `last_page`, `per_page`, `
 - Profile reuses `useGetMeQuery` (same endpoint as Auth) instead of a separate "get profile" hook.
 - Updates use POST + `_method=PUT` because Laravel does not parse multipart bodies on PUT.
 - Backend placeholder images (`/default_avatar.png`, `/default_image.png`) are treated as "no image" (`getUploadedImageUrl`) so the design's initials / car icon show instead.
-- Saved values outside the fixed option lists (e.g. household type "Aunt", colour "grey", any phase) are appended to the dropdown (`withCurrentOption`) so editing never blanks them.
+- Phase options = the selected community's `phases` from community-list; switching community clears a phase the new one lacks. The saved phase stays selectable while the resident keeps their own community.
+- Saved values outside the fixed option lists (e.g. household type "Aunt", colour "grey") are appended to the dropdown (`withCurrentOption`) so editing never blanks them.
 - Household/resident type names clashed with the admin-side `household.type.ts`, so these are `IResidentHouseholdMember` / `IGetResidentHouseholdListResponse` / `IGetResidentHouseholdDetailsResponse`.
 - `PersonListCard` now takes a neutral `IPersonRow {id, name, relation, phone, avatarUrl}`; household and contact lists map API data into it.
 - Removed: `profileDummyData.ts`, the old fake `/profile/*`, `/profile/settings`, `/help` endpoints, `appSettings` tag, and the settings/currency/biometric types.
@@ -102,7 +103,7 @@ Lists are Laravel paginators (`current_page`, `data`, `last_page`, `per_page`, `
 - [ ] **Live check** of all flows above (see §6).
 - [ ] **Emergency contact email** — the design has "Email Address (Optional)" but the API has no email field, so it was removed. Add it back if the backend adds it.
 - [ ] **Household edit** — update API takes no email/password, so in edit mode email is read-only and the password field is hidden.
-- [ ] **Option lists** (household types, relationships, vehicle types/colours, phases) are fixed lists in `profileConstants.ts`; confirm the backend accepts them or provide an enum/API.
+- [ ] **Option lists** (household types, relationships, vehicle types/colours) are fixed lists in `profileConstants.ts`; confirm the backend accepts them or provide an enum/API.
 - [ ] **Offline Resilience Simulator** (switch + Force Sync) is UI-only; no API.
 - [ ] Help call banners are static text/phone numbers.
 
