@@ -46,7 +46,7 @@ Paths are relative to `VITE_PUBLIC_SERVER_URL` (`.../api`), Bearer auth. Hooks a
 
 | Hook | Method & URL | Params | Response used |
 |---|---|---|---|
-| `useGetNoticesQuery` | `GET /v1/notices` | `page`, `per_page` (9, `NOTICE_LIST_LIMIT`) | `data.data[]`, `data.total` (Laravel paginator → `IPaginatedData<INotice>`) |
+| `useGetNoticesQuery` | `GET /v1/notices` | `community_id` (required — from `me` → `resident.community_id`; query skipped until known), `page`, `per_page` (9, `NOTICE_LIST_LIMIT`) | `data.data[]`, `data.total` (Laravel paginator → `IPaginatedData<INotice>`) |
 | `useGetNoticeDetailsQuery` | `GET /v1/notices/{id}` | — | `notice_type`, `notice_title`, `is_important`, `description`, `affected_date`, `affected_start_time`, `affected_end_time`, `location`, `target_phases`, `reason`, `attachment`, `created_at` |
 
 **E-Voting** — hooks in `redux/features/election/electionApi.ts`, types in `types/election.type.ts`, cache tag `election` (both mutations invalidate it, so list, details and results refetch).
@@ -114,7 +114,7 @@ The optional `search` param on meetings and document library is not sent: the de
 - **QR Pass** → one QR per `passes[].pass_code` with Guest x of n arrows.
 - **Calendar View** → no amenity dropdown (user rule, 2026-12-20): shows my bookings for **all** amenities. Dots come from the my-bookings list (`MY_BOOKINGS_ARGS`, non-cancelled `booking_date`s) because calendar-overview-my is per amenity; the right panel lists my bookings on the picked day (`my-bookings?date=`), cancelled hidden. Only days with my (non-cancelled) bookings are clickable; every other day is disabled (user rule, 2026-12-20). The picked day falls back to the first booked day of the month on screen; with none, the panel says "No bookings in {Month Year}."
 
-- **Community page load** → `GET /v1/notices?page=1&per_page=9`. The first 3 items fill the All Updates card; `total` is the header count and the tab label count.
+- **Community page load** → `GET /v1/notices?community_id={id}&page=1&per_page=9` (without `community_id` the API returns 422 "The community id field is required."). The first 3 items fill the All Updates card; `total` is the header count and the tab label count.
 - **Notices tab** → the same query (same args at page 1, so RTK Query serves it from cache / one request). Cards show `notice_type`, "Important" when `is_important`, `notice_title`, `description` (3 lines), and `created_at` as `7 Dec 2026, 02:40 PM`. Pagination appears only when `total > 9`. Empty → "No notices found."
 - **Read Notice** (from the tab or from All Updates) → the detail view fetches `GET /v1/notices/{id}`. It shows a spinner while loading and "Notice not found." if the request fails.
   - Header: `Community Notice · {notice_type}`, title, `Published {created_at}`, Important badge.

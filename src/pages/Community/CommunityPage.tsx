@@ -65,8 +65,8 @@ const CommunityPage = () => {
   const communityOptions = { ...listOptions, skip: !communityId };
 
   const { data: noticeData } = useGetNoticesQuery(
-    { page: 1, per_page: NOTICE_LIST_LIMIT },
-    listOptions
+    { community_id: communityId ?? 0, page: 1, per_page: NOTICE_LIST_LIMIT },
+    communityOptions
   );
   const { data: electionData } = useGetElectionsQuery(
     { page: 1, per_page: ELECTION_LIST_LIMIT },

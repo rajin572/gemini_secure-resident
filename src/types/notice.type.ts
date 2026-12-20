@@ -21,6 +21,7 @@ export interface INotice {
 }
 
 export interface IGetNoticeListArgs {
+  community_id: number;
   page?: number;
   per_page?: number;
 }

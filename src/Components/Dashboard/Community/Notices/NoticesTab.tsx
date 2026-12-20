@@ -1,6 +1,7 @@
 import { useState } from "react";
 import SpinLoader from "@/Components/ui/CustomUi/SpinLoader";
 import ReusablePagination from "@/Components/ui/CustomUi/ReusablePagination";
+import useCommunityId from "@/hooks/useCommunityId";
 import { useGetNoticesQuery } from "@/redux/features/notice/noticeApi";
 import NoticeCard from "./NoticeCard";
 import NoticeDetailView from "./NoticeDetailView";
@@ -15,10 +16,18 @@ const NoticesTab = ({ initialNoticeId }: NoticesTabProps) => {
     initialNoticeId
   );
   const [currentPage, setCurrentPage] = useState(1);
+  const communityId = useCommunityId();
 
   const { data, isFetching } = useGetNoticesQuery(
-    { page: currentPage, per_page: NOTICE_LIST_LIMIT },
-    { refetchOnMountOrArgChange: true, skip: selectedId !== undefined }
+    {
+      community_id: communityId ?? 0,
+      page: currentPage,
+      per_page: NOTICE_LIST_LIMIT,
+    },
+    {
+      refetchOnMountOrArgChange: true,
+      skip: !communityId || selectedId !== undefined,
+    }
   );
 
   if (selectedId !== undefined) {
